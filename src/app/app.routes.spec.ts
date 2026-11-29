@@ -96,6 +96,7 @@ describe('app routes', () => {
       '/driver/documents',
       '/driver/vehicles',
       '/driver/availability',
+      '/driver/offers',
       '/driver/earnings',
       '/driver/earnings/s1',
       '/driver/trips',

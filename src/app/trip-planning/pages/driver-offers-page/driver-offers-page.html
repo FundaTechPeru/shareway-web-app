@@ -1,0 +1,248 @@
+<section class="sw-page">
+  <header class="sw-page-header">
+    <div class="sw-page-header__text">
+      <h1 class="sw-page-title">Mis salidas</h1>
+      <p class="sw-page-subtitle">
+        Publica la fecha y hora en que saldrás. Te agrupamos con pasajeros de tu zona y tú decides
+        si aceptas el grupo.
+      </p>
+    </div>
+  </header>
+
+  <app-notice-banner tone="neutral" icon="info">
+    Una salida es un viaje concreto de un día. Tu
+    <a routerLink="/driver/availability">horario habitual</a>
+    solo indica en qué horarios sueles conducir cada semana.
+  </app-notice-banner>
+
+  <div class="layout">
+    <app-card heading="Publicar una salida" class="publish">
+      @if (saving()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
+      <form [formGroup]="form" (ngSubmit)="publish()" novalidate class="sw-form-grid">
+        <div class="sw-field sw-full">
+          <label class="sw-field__label" id="zone-label">Zona</label>
+          <mat-form-field appearance="outline">
+            <mat-icon matPrefix aria-hidden="true">location_on</mat-icon>
+            <mat-select formControlName="operationZone" aria-labelledby="zone-label">
+              @for (zone of zones; track zone.code) {
+                <mat-option [value]="zone.code">{{ zone.label }}</mat-option>
+              }
+            </mat-select>
+            @if (form.controls.operationZone.invalid) {
+              <mat-error>Elige la zona.</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <div class="sw-field">
+          <label class="sw-field__label" for="available-date">Fecha</label>
+          <mat-form-field appearance="outline">
+            <mat-icon matPrefix aria-hidden="true">calendar_month</mat-icon>
+            <input
+              matInput
+              id="available-date"
+              type="date"
+              formControlName="availableDate"
+              [min]="minDate"
+            />
+            @if (form.controls.availableDate.invalid) {
+              <mat-error>Elige la fecha.</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <div class="sw-field">
+          <label class="sw-field__label" id="seats-label">Asientos libres</label>
+          <mat-form-field appearance="outline">
+            <mat-icon matPrefix aria-hidden="true">event_seat</mat-icon>
+            <mat-select formControlName="availableSeats" aria-labelledby="seats-label">
+              @for (n of seatOptions; track n) {
+                <mat-option [value]="n">{{ n }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="sw-field">
+          <label class="sw-field__label" for="start-time">Hora de inicio</label>
+          <mat-form-field appearance="outline">
+            <mat-icon matPrefix aria-hidden="true">schedule</mat-icon>
+            <input matInput id="start-time" type="time" formControlName="startTime" />
+          </mat-form-field>
+        </div>
+        <div class="sw-field">
+          <label class="sw-field__label" for="end-time">Hora de fin</label>
+          <mat-form-field appearance="outline">
+            <mat-icon matPrefix aria-hidden="true">schedule</mat-icon>
+            <input matInput id="end-time" type="time" formControlName="endTime" />
+          </mat-form-field>
+        </div>
+
+        @if (form.touched || form.dirty) {
+          @if (form.hasError('pastDate')) {
+            <p class="sw-form-error sw-full" role="alert">La fecha no puede ser anterior a hoy.</p>
+          }
+          @if (form.hasError('window')) {
+            <p class="sw-form-error sw-full" role="alert">
+              La hora de fin debe ser posterior a la hora de inicio.
+            </p>
+          }
+        }
+
+        <div class="sw-full">
+          <button mat-flat-button appButton block type="submit" [disabled]="saving()">
+            <mat-icon>add</mat-icon>
+            Publicar salida
+          </button>
+        </div>
+      </form>
+    </app-card>
+
+    <section class="sw-section list" aria-labelledby="departures-title">
+      <h2 id="departures-title" class="sw-section-title">Salidas publicadas</h2>
+
+      @if (loading()) {
+        <mat-progress-bar mode="indeterminate" />
+      } @else if (loadFailed()) {
+        <app-card>
+          <app-empty-state
+            tone="error"
+            icon="wifi_off"
+            heading="No se pudieron cargar tus salidas."
+            message="Revisa tu conexión y vuelve a intentarlo."
+          >
+            <button mat-flat-button appButton emptyActions type="button" (click)="load()">
+              Reintentar
+            </button>
+          </app-empty-state>
+        </app-card>
+      } @else {
+        @for (departure of departures(); track departure.id) {
+          <app-card class="departure" [attr.data-id]="departure.id">
+            @if (busyId() === departure.id) {
+              <mat-progress-bar mode="indeterminate" />
+            }
+            <div class="departure-row">
+              <span class="sw-date" aria-hidden="true">
+                <span class="sw-date__day">{{ departure.availableDate | date: 'EEE' }}</span>
+                <span class="sw-date__number">{{ departure.availableDate | date: 'd' }}</span>
+                <span class="sw-date__month">{{ departure.availableDate | date: 'MMM' }}</span>
+              </span>
+              <div class="sw-list-item__body">
+                <span class="sw-list-item__title">{{ zoneLabel(departure.operationZone) }}</span>
+                <span class="sw-list-item__support">
+                  {{ departure.startTime }}–{{ departure.endTime }} ·
+                  {{ departure.availableSeats }}
+                  {{ departure.availableSeats === 1 ? 'asiento' : 'asientos' }}
+                </span>
+                <span class="sw-list-item__meta">
+                  <app-status-chip
+                    [label]="labels[departure.status]"
+                    [tone]="tones[departure.status]"
+                  />
+                </span>
+              </div>
+            </div>
+
+            @if (departure.status === 'OPEN') {
+              @let passengers = group(departure.id);
+              @if (passengers === null) {
+                <p class="sw-text-support">Buscando pasajeros para esta salida…</p>
+              } @else if (passengers.length === 0) {
+                <p class="sw-text-support" data-testid="no-passengers">
+                  Aún no hay pasajeros en este grupo.
+                </p>
+              } @else {
+                <div class="group">
+                  <p class="group-title">
+                    Grupo: {{ passengers.length }}
+                    {{ passengers.length === 1 ? 'solicitud' : 'solicitudes' }} ·
+                    {{ seatsTaken(departure.id) }} de {{ departure.availableSeats }} asientos
+                  </p>
+                  <ul class="sw-list">
+                    @for (p of passengers; track p.id) {
+                      <li class="sw-list-item passenger">
+                        <span class="sw-icon-bubble sw-icon-bubble--primary" aria-hidden="true">
+                          <mat-icon>person</mat-icon>
+                        </span>
+                        <span class="sw-list-item__body">
+                          <span class="sw-list-item__title">
+                            {{ p.originLabel }} → {{ p.destinationLabel }}
+                          </span>
+                          <span class="sw-list-item__support">
+                            {{ p.seatsRequested }}
+                            {{ p.seatsRequested === 1 ? 'asiento' : 'asientos' }} · aprox.
+                            {{ p.estimatedDurationMinutes }} min
+                          </span>
+                        </span>
+                        <span class="sw-amount">{{ p.estimatedFare | currency }}</span>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+
+              @if (confirmingReject() === departure.id) {
+                <app-notice-banner tone="error" heading="¿Rechazar este grupo?">
+                  Los pasajeros buscarán otro conductor.
+                  <div class="sw-actions sw-actions--start confirm-actions">
+                    <button
+                      mat-stroked-button
+                      appButton="secondary"
+                      type="button"
+                      (click)="confirmingReject.set(null)"
+                    >
+                      No
+                    </button>
+                    <button
+                      mat-flat-button
+                      appButton="danger"
+                      type="button"
+                      (click)="reject(departure)"
+                    >
+                      Sí, rechazar
+                    </button>
+                  </div>
+                </app-notice-banner>
+              } @else {
+                <div cardActions class="sw-actions sw-actions--stack">
+                  <button
+                    mat-stroked-button
+                    appButton="danger"
+                    type="button"
+                    (click)="confirmingReject.set(departure.id)"
+                    [disabled]="busyId() !== null"
+                  >
+                    Rechazar
+                  </button>
+                  <button
+                    mat-flat-button
+                    appButton
+                    type="button"
+                    (click)="accept(departure)"
+                    [disabled]="busyId() !== null || !passengers?.length"
+                  >
+                    <mat-icon>check</mat-icon>
+                    Aceptar
+                  </button>
+                </div>
+              }
+            } @else if (departure.status === 'ACCEPTED') {
+              <a mat-button appButton="secondary" class="see-trips" routerLink="/driver/trips">
+                Ver en Mis viajes
+                <mat-icon iconPositionEnd>chevron_right</mat-icon>
+              </a>
+            }
+          </app-card>
+        } @empty {
+          <app-card>
+            <app-empty-state
+              icon="route"
+              heading="Aún no publicas salidas."
+              message="Publica tu primera salida para que te agrupemos con pasajeros."
+            />
+          </app-card>
+        }
+      }
+    </section>
+  </div>
+</section>

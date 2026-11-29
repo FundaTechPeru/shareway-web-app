@@ -59,6 +59,11 @@ export const routes: Routes = [
           import('./payments/payments.routes').then(m => m.DRIVER_EARNINGS_ROUTES),
       },
       {
+        path: 'offers',
+        loadChildren: () =>
+          import('./trip-planning/trip-planning.routes').then(m => m.DRIVER_OFFERS_ROUTES),
+      },
+      {
         path: 'trips',
         loadChildren: () =>
           import('./trip-execution/trip-execution.routes').then(m => m.TRIP_EXECUTION_ROUTES),

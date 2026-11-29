@@ -99,3 +99,29 @@ export const LIMA_PLACES: readonly Place[] = [
 export function findPlace(id: string): Place | undefined {
   return LIMA_PLACES.find(place => place.id === id);
 }
+
+/** An operation zone: the district code used by trip requests and departures. */
+export interface OperationZone {
+  code: string;
+  label: string;
+}
+
+/**
+ * Zones a driver can publish a departure for. They are the districts of
+ * LIMA_PLACES, so passenger requests and driver departures share the codes.
+ */
+export const OPERATION_ZONES: readonly OperationZone[] = [
+  {code: 'JESUS_MARIA', label: 'Jesús María'},
+  {code: 'LIMA_CERCADO', label: 'Cercado de Lima'},
+  {code: 'MAGDALENA_DEL_MAR', label: 'Magdalena del Mar'},
+  {code: 'MIRAFLORES', label: 'Miraflores'},
+  {code: 'PUEBLO_LIBRE', label: 'Pueblo Libre'},
+  {code: 'SAN_ISIDRO', label: 'San Isidro'},
+  {code: 'SAN_MIGUEL', label: 'San Miguel'},
+  {code: 'SANTIAGO_DE_SURCO', label: 'Santiago de Surco'},
+];
+
+/** Spanish name of a zone code; unknown codes are shown as they come. */
+export function zoneLabel(code: string): string {
+  return OPERATION_ZONES.find(zone => zone.code === code)?.label ?? code;
+}
