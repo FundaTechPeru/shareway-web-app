@@ -67,10 +67,15 @@ export class RegisterPage {
         password: value.password,
       })
       .subscribe({
-        next: user => {
+        next: result => {
           this.loading.set(false);
+          if (result.kind === 'challenge') {
+            // The account is active once the email code is confirmed on /verify.
+            void this.router.navigateByUrl('/verify');
+            return;
+          }
           this.notifications.success('¡Bienvenido a ShareWay! Tu cuenta fue creada.');
-          void this.router.navigateByUrl(this.auth.homeUrl(user.role));
+          void this.router.navigateByUrl(this.auth.homeUrl(result.user.role));
         },
         error: () => this.loading.set(false),
       });

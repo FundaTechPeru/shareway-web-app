@@ -13,7 +13,9 @@ describe('RegisterPage', () => {
 
   beforeEach(async () => {
     auth = {
-      register: vi.fn(() => of({id: 'u1', email: 'a@b.pe', role: 'PASSENGER', expiresAt: null})),
+      register: vi.fn(() =>
+        of({kind: 'challenge', purpose: 'EMAIL_VERIFICATION', challengeId: 'c1'}),
+      ),
       homeUrl: () => '/passenger/home',
     };
     TestBed.configureTestingModule({
@@ -67,7 +69,7 @@ describe('RegisterPage', () => {
     expect(text).toContain('Debe incluir al menos una letra y un número.');
   });
 
-  it('registers, logs in and goes to the passenger home', async () => {
+  it('registers and asks for the email code on /verify', async () => {
     await fill({
       fullName: ' Ana Pérez ',
       email: 'ana@b.pe',
@@ -80,6 +82,14 @@ describe('RegisterPage', () => {
       phone: '+51987654321',
       password: 'secret123',
     });
+    expect(navigate).toHaveBeenCalledWith('/verify');
+  });
+
+  it('goes to the passenger home when the backend logs in right away', async () => {
+    auth.register.mockReturnValue(
+      of({kind: 'token', user: {id: 'u1', email: 'a@b.pe', role: 'PASSENGER', expiresAt: null}}),
+    );
+    await fill({fullName: 'Ana', email: 'ana@b.pe', phone: '987654321', password: 'secret123'});
     expect(navigate).toHaveBeenCalledWith('/passenger/home');
   });
 });

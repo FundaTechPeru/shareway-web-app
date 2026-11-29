@@ -7,12 +7,11 @@ import {MatInputModule} from '@angular/material/input';
 import {MatProgressBarModule} from '@angular/material/progress-bar';
 import {Router, RouterLink} from '@angular/router';
 import {AuthService} from '../../../core/auth/auth.service';
-import {Role} from '../../model/auth.model';
 import {BrandLogo} from '../../../shared/components/brand-logo/brand-logo';
 import {NoticeBanner} from '../../../shared/components/notice-banner/notice-banner';
 import {ButtonVariantDirective} from '../../../shared/components/button/button-variant';
 
-/** Login and public landing (US-32). */
+/** Login (US-32); with 2FA on it continues on /verify. */
 @Component({
   selector: 'app-login-page',
   imports: [
@@ -55,23 +54,22 @@ export class LoginPage {
     this.adminNotice.set(false);
     const {email, password} = this.form.getRawValue();
     this.auth.login({email: email.trim(), password}).subscribe({
-      next: user => {
+      next: result => {
         this.loading.set(false);
-        if (user.role === 'ADMIN') {
+        if (result.kind === 'challenge') {
+          // 2FA, or an account whose email is not confirmed yet.
+          const returnUrl = this.returnUrl();
+          void this.router.navigate(['/verify'], returnUrl ? {queryParams: {returnUrl}} : {});
+          return;
+        }
+        if (result.user.role === 'ADMIN') {
           this.auth.logout({redirect: false});
           this.adminNotice.set(true);
           return;
         }
-        void this.router.navigateByUrl(this.targetUrl(user.role));
+        void this.router.navigateByUrl(this.auth.landingUrl(result.user.role, this.returnUrl()));
       },
       error: () => this.loading.set(false),
     });
-  }
-
-  /** Honors the returnUrl only when it belongs to the user's own area. */
-  private targetUrl(role: Role): string {
-    const area = role === 'DRIVER' ? '/driver/' : '/passenger/';
-    const url = this.returnUrl();
-    return url?.startsWith(area) ? url : this.auth.homeUrl(role);
   }
 }

@@ -13,7 +13,7 @@ describe('BecomeDriverPage', () => {
     currentUser: () => {email: string} | null;
     login: ReturnType<typeof vi.fn>;
     logout: ReturnType<typeof vi.fn>;
-    homeUrl: () => string;
+    landingUrl: () => string;
   };
   let navigate: ReturnType<typeof vi.spyOn>;
 
@@ -21,9 +21,9 @@ describe('BecomeDriverPage', () => {
     api = {create: vi.fn(() => of({}))};
     auth = {
       currentUser: () => ({email: 'ana@b.pe'}),
-      login: vi.fn(() => of({role: 'DRIVER'})),
+      login: vi.fn(() => of({kind: 'token', user: {role: 'DRIVER'}})),
       logout: vi.fn(),
-      homeUrl: () => '/driver/home',
+      landingUrl: () => '/driver/home',
     };
     TestBed.configureTestingModule({
       providers: [
@@ -39,6 +39,14 @@ describe('BecomeDriverPage', () => {
   });
 
   const el = () => fixture.nativeElement as HTMLElement;
+
+  async function createProfile(): Promise<void> {
+    type('input[formControlName=licenseNumber]', 'Q12345678');
+    type('input[formControlName=name]', 'Luis');
+    type('input[formControlName=phone]', '987654321');
+    type('input[formControlName=relationship]', 'Hermano');
+    await submit();
+  }
 
   function type(selector: string, value: string): void {
     const input = el().querySelector<HTMLInputElement>(selector)!;
@@ -83,5 +91,17 @@ describe('BecomeDriverPage', () => {
     await submit();
     expect(auth.login).toHaveBeenCalledWith({email: 'ana@b.pe', password: 'secret123'});
     expect(navigate).toHaveBeenCalledWith('/driver/home');
+  });
+
+  it('continues on /verify when the new login asks for a code', async () => {
+    auth.login.mockReturnValue(of({kind: 'challenge', purpose: 'LOGIN_2FA', challengeId: 'c1'}));
+    const navigateTo = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await createProfile();
+    type('input[formControlName=password]', 'secret123');
+    await submit();
+    expect(navigateTo).toHaveBeenCalledWith(['/verify'], {
+      queryParams: {returnUrl: '/driver/home'},
+    });
+    expect(navigate).not.toHaveBeenCalled();
   });
 });
