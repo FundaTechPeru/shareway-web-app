@@ -1,0 +1,137 @@
+<app-public-header />
+
+<main class="content">
+  @if (view(); as v) {
+    @switch (v.kind) {
+      @case ('expired') {
+        <app-empty-state
+          icon="lock"
+          heading="Este enlace ya no está disponible"
+          [message]="
+            v.tracking
+              ? 'El viaje terminó y el seguimiento se desactivó automáticamente.'
+              : 'El seguimiento venció o fue desactivado.'
+          "
+          data-testid="expired"
+        >
+          <app-notice-banner tone="neutral" icon="call" heading="¿Necesitas ubicar a tu contacto?">
+            Comunícate directamente con esa persona. ShareWay ya no comparte su ubicación.
+          </app-notice-banner>
+        </app-empty-state>
+      }
+      @case ('notFound') {
+        <app-empty-state
+          icon="link_off"
+          heading="No encontramos este enlace"
+          message="Revisa que lo hayas copiado completo o pide a tu contacto que lo comparta otra vez."
+          data-testid="not-found"
+        />
+      }
+      @case ('error') {
+        <app-empty-state
+          tone="error"
+          icon="wifi_off"
+          heading="No se pudo cargar el seguimiento."
+          message="Revisa tu conexión y vuelve a intentarlo."
+          data-testid="error"
+        >
+          <button mat-flat-button appButton emptyActions type="button" (click)="start()">
+            Reintentar
+          </button>
+        </app-empty-state>
+      }
+      @default {
+        @if (tracking(); as t) {
+          @if (v.kind === 'alertSent' && t.alert; as alert) {
+            <app-notice-banner
+              tone="error"
+              icon="warning"
+              heading="Se envió una alerta de emergencia"
+              data-testid="alert"
+            >
+              {{ alertTypeLabel(alert.type) }} · {{ alert.createdAt | date: 'h:mm a' }}.
+              @if (alert.attended) {
+                El equipo de ShareWay ya atendió la alerta.
+              } @else {
+                El equipo de ShareWay aún no la ha atendido.
+              }
+            </app-notice-banner>
+          } @else if (v.kind === 'alertSent') {
+            <app-notice-banner
+              tone="error"
+              icon="warning"
+              heading="Se envió una alerta de emergencia"
+              data-testid="alert"
+            />
+          }
+
+          <app-card>
+            <div class="status-row">
+              <app-status-chip
+                [label]="v.kind === 'alertSent' ? 'Alerta activa' : 'Viaje en curso'"
+                [tone]="v.kind === 'alertSent' ? 'error' : 'info'"
+                icon="directions_car"
+              />
+              <span class="sw-text-support" data-testid="updated">
+                Última actualización {{ updated() }}
+              </span>
+            </div>
+            @if (stale()) {
+              <p class="sw-text-support" role="status">
+                No pudimos actualizar los datos; volveremos a intentarlo en unos segundos.
+              </p>
+            }
+            <dl class="sw-details">
+              <dt>Conductor</dt>
+              <dd>{{ t.driver.name || 'Sin datos' }}</dd>
+              <dt>Vehículo</dt>
+              <dd>
+                {{ t.driver.vehicle || 'Sin datos' }}
+                @if (t.driver.plate) {
+                  · <span class="plate">{{ t.driver.plate }}</span>
+                }
+              </dd>
+              @if (t.route.scheduledDeparture) {
+                <dt>Salida</dt>
+                <dd>{{ t.route.scheduledDeparture | date: 'h:mm a' }}</dd>
+              }
+            </dl>
+          </app-card>
+
+          <app-card heading="Ruta y paradas">
+            <app-route-stops
+              [origin]="t.route.origin"
+              [destination]="t.route.destination"
+              [stops]="stops()"
+            />
+          </app-card>
+        }
+      }
+    }
+
+    <a
+      mat-flat-button
+      appButton="danger"
+      block
+      class="call"
+      [href]="'tel:' + policePhone"
+      data-testid="call-police"
+    >
+      <mat-icon>call</mat-icon>
+      Llamar al 105 (Policía)
+    </a>
+  } @else {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  <section class="about" aria-labelledby="about-title">
+    <h2 id="about-title">¿Qué es ShareWay?</h2>
+    <p>
+      ShareWay es una plataforma de viajes compartidos programados con conductores verificados en
+      Lima. Alguien que viaja con nosotros te compartió este enlace para que puedas seguir su viaje.
+      No necesitas instalar nada.
+    </p>
+  </section>
+</main>
+
+<footer class="footer">ShareWay · viajes compartidos y programados</footer>

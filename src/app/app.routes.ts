@@ -77,5 +77,10 @@ export const routes: Routes = [
       },
     ],
   },
+  {
+    path: 'seguimiento',
+    loadChildren: () =>
+      import('./trip-execution/trip-execution.routes').then(m => m.TRACKING_ROUTES),
+  },
   {path: '**', redirectTo: ''},
 ];

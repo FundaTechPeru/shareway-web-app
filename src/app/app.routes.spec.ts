@@ -42,6 +42,11 @@ describe('app routes', () => {
       expect(url()).toBe('/');
     });
 
+    it('can open a public tracking link without logging in', async () => {
+      await harness.navigateByUrl('/seguimiento/demo-en-curso');
+      expect(url()).toBe('/seguimiento/demo-en-curso');
+    });
+
     it('can open the register page', async () => {
       await harness.navigateByUrl('/register');
       expect(url()).toBe('/register');
