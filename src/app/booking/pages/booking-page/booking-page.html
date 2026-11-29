@@ -1,4 +1,9 @@
 <section class="sw-page sw-page--form">
+  <a mat-button appButton="secondary" class="sw-back-link" routerLink="/passenger/bookings">
+    <mat-icon>arrow_back</mat-icon>
+    Mis reservas
+  </a>
+
   <header class="sw-page-header">
     <div class="sw-page-header__text">
       <h1 class="sw-page-title">Mi reserva</h1>
@@ -7,11 +12,44 @@
   </header>
 
   @if (booking(); as b) {
+    @if (boarding(); as code) {
+      <app-card heading="Abordaje" class="boarding" data-testid="boarding">
+        <app-notice-banner tone="info" icon="qr_code_2">
+          Muéstralo al conductor desde la app o en pantalla.
+        </app-notice-banner>
+        <div class="boarding-codes">
+          @if (code.qr) {
+            <app-qr-code [value]="code.qr" [size]="200" label="Código QR de abordaje" />
+          }
+          @if (code.pin) {
+            <div class="pin">
+              <span class="sw-text-support">PIN de abordaje</span>
+              <span class="pin-value" data-testid="pin">{{ code.pin }}</span>
+            </div>
+          }
+        </div>
+      </app-card>
+    }
+
     <app-card heading="Reserva">
       @if (loading() || cancelling()) {
         <mat-progress-bar mode="indeterminate" />
       }
       <app-status-chip cardHeaderAction [label]="labels[b.status]" [tone]="tones[b.status]" />
+
+      @if (b.estimatedAmount !== null && b.estimatedAmount !== undefined) {
+        <div class="amount-row">
+          <span class="sw-icon-bubble sw-icon-bubble--warning" aria-hidden="true">
+            <mat-icon>payments</mat-icon>
+          </span>
+          <div class="sw-list-item__body">
+            <span class="sw-text-support">Monto estimado</span>
+            <span class="sw-amount" data-testid="amount">
+              {{ b.estimatedAmount | currency: b.currency || 'PEN' }}
+            </span>
+          </div>
+        </div>
+      }
 
       @if (b.status !== 'CANCELLED') {
         <ol class="steps" aria-label="Avance de la reserva">
@@ -45,9 +83,18 @@
       </p>
 
       @if (confirmingCancel() && canCancel()) {
-        <app-notice-banner tone="error" icon="warning" heading="¿Cancelar la reserva? Podría aplicarse una penalidad.">
+        <app-notice-banner
+          tone="error"
+          icon="warning"
+          heading="¿Cancelar la reserva? Podría aplicarse una penalidad."
+        >
           <div class="sw-actions sw-actions--start confirm-actions">
-            <button mat-stroked-button appButton="secondary" type="button" (click)="confirmingCancel.set(false)">
+            <button
+              mat-stroked-button
+              appButton="secondary"
+              type="button"
+              (click)="confirmingCancel.set(false)"
+            >
               No
             </button>
             <button mat-flat-button appButton="danger" type="button" (click)="cancel()">
@@ -58,7 +105,13 @@
       }
 
       <div cardActions class="sw-actions sw-actions--stack">
-        <button mat-stroked-button appButton="secondary" type="button" (click)="refresh()" [disabled]="loading()">
+        <button
+          mat-stroked-button
+          appButton="secondary"
+          type="button"
+          (click)="refresh()"
+          [disabled]="loading()"
+        >
           <mat-icon>refresh</mat-icon>
           Actualizar
         </button>

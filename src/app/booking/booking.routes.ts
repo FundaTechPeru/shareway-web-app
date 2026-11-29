@@ -3,6 +3,11 @@ import {Routes} from '@angular/router';
 /** Mounted under /passenger/bookings. */
 export const BOOKING_ROUTES: Routes = [
   {
+    path: '',
+    title: 'Mis reservas · ShareWay',
+    loadComponent: () => import('./pages/bookings-page/bookings-page').then(m => m.BookingsPage),
+  },
+  {
     path: 'new',
     title: 'Reservar viaje · ShareWay',
     loadComponent: () =>

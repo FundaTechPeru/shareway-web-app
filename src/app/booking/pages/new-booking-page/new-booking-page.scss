@@ -8,3 +8,13 @@
   font: 700 32px/40px Roboto, sans-serif;
   color: var(--sw-color-primary-dark);
 }
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  mat-radio-button {
+    min-height: 44px;
+  }
+}

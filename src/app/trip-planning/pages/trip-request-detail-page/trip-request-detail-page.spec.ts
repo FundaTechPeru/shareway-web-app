@@ -71,11 +71,13 @@ describe('TripRequestDetailPage', () => {
     await fixture.whenStable();
     expect(api['requestProposals']).toHaveBeenCalledWith('10');
     expect(text(fixture)).toContain('S/ 8.50');
-    expect(text(fixture)).toContain('Aprox. 25 min');
+    expect(text(fixture)).toContain('aprox. 25 min');
+    expect(text(fixture)).toContain('Sale entre 07:00 y 08:00');
+    expect(text(fixture)).toContain('viernes, 20 de noviembre de 2026');
     const book = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
       'a[href*="bookings/new"]',
     );
-    expect(book?.getAttribute('href')).toBe('/passenger/bookings/new?requestId=10');
+    expect(book?.getAttribute('href')).toBe('/passenger/bookings/new?requestId=10&groupId=g1');
   });
 });
 
