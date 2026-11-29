@@ -18,10 +18,14 @@ export const LICENSE_PATTERN = /^[A-Z0-9]{8,12}$/;
 
 type Step = 'profile' | 'relogin';
 
+/** First page for a new driver after logging in again. */
+export const DRIVER_NEXT_STEP = '/driver/home';
+
 /**
  * Creates the driver profile (US-16). The backend turns the user into a
  * DRIVER, but the current token still says PASSENGER, so the user must log in
- * again: the second step asks for the password and refreshes the session.
+ * again: the second step asks for the password (and, with 2FA, the email
+ * code on /verify) and refreshes the session.
  */
 @Component({
   selector: 'app-become-driver-page',
@@ -108,10 +112,15 @@ export class BecomeDriverPage {
     }
     this.loading.set(true);
     this.auth.login({email, password: this.reloginForm.getRawValue().password}).subscribe({
-      next: user => {
+      next: result => {
         this.loading.set(false);
+        if (result.kind === 'challenge') {
+          // With 2FA the new driver token comes after the email code.
+          void this.router.navigate(['/verify'], {queryParams: {returnUrl: DRIVER_NEXT_STEP}});
+          return;
+        }
         this.notifications.success('¡Listo! Ahora eres conductor. Sube tus documentos.');
-        void this.router.navigateByUrl(this.auth.homeUrl(user.role));
+        void this.router.navigateByUrl(this.auth.landingUrl(result.user.role, DRIVER_NEXT_STEP));
       },
       error: () => this.loading.set(false),
     });

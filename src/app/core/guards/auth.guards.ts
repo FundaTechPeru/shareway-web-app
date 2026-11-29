@@ -24,6 +24,13 @@ export function roleGuard(...roles: Role[]): CanActivateFn {
   };
 }
 
+/**
+ * /verify: only while a code is pending. The challenge lives in memory, so
+ * after a reload (or opening the URL directly) the user goes back to /login.
+ */
+export const challengeGuard: CanActivateFn = () =>
+  inject(AuthService).challenge() !== null || inject(Router).parseUrl('/login');
+
 /** Login and register pages: logged-in passengers/drivers go to their home. */
 export const guestGuard: CanActivateFn = () => {
   const auth = inject(AuthService);

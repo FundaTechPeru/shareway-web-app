@@ -9,14 +9,16 @@ import {
 } from '@angular/router';
 import {Role} from '../../iam/model/auth.model';
 import {AuthService} from '../auth/auth.service';
-import {authGuard, guestGuard, roleGuard} from './auth.guards';
+import {authGuard, challengeGuard, guestGuard, roleGuard} from './auth.guards';
 
 describe('auth guards', () => {
   const role = signal<Role | null>(null);
+  const challenge = signal<object | null>({challengeId: 'c1'});
   const homes: Record<string, string> = {PASSENGER: '/passenger/home', DRIVER: '/driver/home'};
 
   beforeEach(() => {
     role.set(null);
+    challenge.set({challengeId: 'c1'});
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -24,6 +26,7 @@ describe('auth guards', () => {
           provide: AuthService,
           useValue: {
             role,
+            challenge,
             isAuthenticated: () => role() !== null,
             homeUrl: (r: Role | null = role()) => (r && homes[r]) ?? '/login',
           },
@@ -68,6 +71,14 @@ describe('auth guards', () => {
       expect(run(roleGuard('PASSENGER', 'DRIVER'))).toBe('/login');
       role.set(null);
       expect(run(roleGuard('PASSENGER'))).toBe('/login');
+    });
+  });
+
+  describe('challengeGuard', () => {
+    it('opens /verify only while a code is pending', () => {
+      expect(run(challengeGuard, '/verify')).toBe(true);
+      challenge.set(null);
+      expect(run(challengeGuard, '/verify')).toBe('/login');
     });
   });
 

@@ -11,22 +11,36 @@ describe('LoginPage', () => {
   let auth: {
     login: ReturnType<typeof vi.fn>;
     logout: ReturnType<typeof vi.fn>;
-    homeUrl: (role: Role) => string;
+    landingUrl: (role: Role, returnUrl?: string) => string;
   };
   let navigate: ReturnType<typeof vi.spyOn>;
+  let navigateTo: ReturnType<typeof vi.spyOn>;
 
   const userWith = (role: Role): AuthUser => ({id: 'u1', email: 'a@b.pe', role, expiresAt: null});
+  const tokenFor = (role: Role) => ({kind: 'token', user: userWith(role)});
+  const challenge = {
+    kind: 'challenge',
+    purpose: 'LOGIN_2FA',
+    challengeId: 'c1',
+    maskedEmail: 'a***@b.pe',
+    expiresIn: 300,
+    resendAvailableIn: 60,
+  };
 
   beforeEach(async () => {
     auth = {
-      login: vi.fn(() => of(userWith('PASSENGER'))),
+      login: vi.fn(() => of(tokenFor('PASSENGER'))),
       logout: vi.fn(),
-      homeUrl: role => (role === 'DRIVER' ? '/driver/home' : '/passenger/home'),
+      landingUrl: (role, returnUrl) => {
+        const area = role === 'DRIVER' ? '/driver/' : '/passenger/';
+        return returnUrl?.startsWith(area) ? returnUrl : `${area}home`;
+      },
     };
     TestBed.configureTestingModule({
       providers: [provideRouter([]), {provide: AuthService, useValue: auth}],
     });
     navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    navigateTo = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture = TestBed.createComponent(LoginPage);
     await fixture.whenStable();
   });
@@ -60,7 +74,7 @@ describe('LoginPage', () => {
   });
 
   it('sends drivers to the driver home', async () => {
-    auth.login.mockReturnValue(of(userWith('DRIVER')));
+    auth.login.mockReturnValue(of(tokenFor('DRIVER')));
     await fillAndSubmit('d@b.pe', 'secret123');
     expect(navigate).toHaveBeenCalledWith('/driver/home');
   });
@@ -75,8 +89,24 @@ describe('LoginPage', () => {
     expect(navigate).toHaveBeenLastCalledWith('/passenger/home');
   });
 
+  it('continues on /verify when a code is required', async () => {
+    auth.login.mockReturnValue(of(challenge));
+    await fillAndSubmit('ana@b.pe', 'secret123');
+    expect(navigateTo).toHaveBeenCalledWith(['/verify'], {});
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('keeps the returnUrl for after the code', async () => {
+    auth.login.mockReturnValue(of(challenge));
+    fixture.componentRef.setInput('returnUrl', '/passenger/payments');
+    await fillAndSubmit('ana@b.pe', 'secret123');
+    expect(navigateTo).toHaveBeenCalledWith(['/verify'], {
+      queryParams: {returnUrl: '/passenger/payments'},
+    });
+  });
+
   it('shows the admin notice and ends the admin session', async () => {
-    auth.login.mockReturnValue(of(userWith('ADMIN')));
+    auth.login.mockReturnValue(of(tokenFor('ADMIN')));
     await fillAndSubmit('admin@b.pe', 'secret123');
     expect(auth.logout).toHaveBeenCalledWith({redirect: false});
     expect(navigate).not.toHaveBeenCalled();
