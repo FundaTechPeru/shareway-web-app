@@ -2,43 +2,117 @@
   <header class="sw-page-header">
     <div class="sw-page-header__text">
       <h1 class="sw-page-title">Mis viajes</h1>
-      <p class="sw-page-subtitle">Tu agenda de viajes confirmados.</p>
+      <p class="sw-page-subtitle">Tus viajes confirmados y los que ya realizaste.</p>
     </div>
   </header>
 
-  <mat-tab-group class="tabs" mat-stretch-tabs animationDuration="0ms">
-    <mat-tab label="Próximos">
-      <!-- TODO(backend): list the driver's upcoming trips when the endpoint exists. -->
-      <app-empty-state
-        icon="calendar_month"
-        heading="Tu agenda está vacía"
-        message="Aquí verás tus próximos viajes confirmados, ordenados por semana."
-      />
-    </mat-tab>
-    <mat-tab label="Historial">
-      <app-empty-state
-        icon="history"
-        heading="Aún no tienes viajes anteriores"
-        message="Los viajes que completes aparecerán en tu historial."
-      />
-    </mat-tab>
-  </mat-tab-group>
+  <ng-template #tripRow let-trip>
+    <li>
+      <a class="sw-list-item trip" [routerLink]="trip.id" [attr.data-id]="trip.id">
+        @if (trip.route?.scheduledDeparture; as departure) {
+          <span class="sw-date" aria-hidden="true">
+            <span class="sw-date__day">{{ departure | date: 'EEE' }}</span>
+            <span class="sw-date__number">{{ departure | date: 'd' }}</span>
+            <span class="sw-date__month">{{ departure | date: 'MMM' }}</span>
+          </span>
+        } @else {
+          <span class="sw-icon-bubble sw-icon-bubble--primary" aria-hidden="true">
+            <mat-icon>directions_car</mat-icon>
+          </span>
+        }
+        <span class="sw-list-item__body">
+          <span class="sw-list-item__title">
+            @if (trip.route; as r) {
+              {{ r.origin || 'Origen' }} → {{ r.destination || 'Destino' }}
+            } @else {
+              Viaje {{ trip.id.slice(0, 8) }}
+            }
+          </span>
+          <span class="sw-list-item__support">
+            <mat-icon class="inline-icon" aria-hidden="true">schedule</mat-icon>
+            @if (trip.route?.scheduledDeparture; as departure) {
+              Sale {{ departure | date: 'h:mm a' }} ·
+            }
+            {{ trip.boardings.length }}
+            {{ trip.boardings.length === 1 ? 'pasajero' : 'pasajeros' }}
+          </span>
+          <span class="sw-list-item__meta">
+            <app-status-chip [label]="statusLabel(trip)" [tone]="statusTone(trip)" />
+          </span>
+        </span>
+        <mat-icon class="sw-list-item__chevron" aria-hidden="true">chevron_right</mat-icon>
+      </a>
+    </li>
+  </ng-template>
 
-  <app-notice-banner tone="info" icon="route" heading="Disponible próximamente">
-    La lista de tus viajes asignados estará disponible cuando el servicio de viajes la publique.
-    Mientras tanto, abre un viaje con su código.
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  } @else if (loadFailed()) {
+    <app-card>
+      <app-empty-state
+        tone="error"
+        icon="wifi_off"
+        heading="No se pudieron cargar tus viajes."
+        message="Revisa tu conexión y vuelve a intentarlo."
+      >
+        <button mat-flat-button appButton emptyActions type="button" (click)="load()">
+          Reintentar
+        </button>
+      </app-empty-state>
+    </app-card>
+  } @else {
+    <mat-tab-group class="tabs" mat-stretch-tabs animationDuration="0ms">
+      <mat-tab label="Próximos">
+        <div class="tab-body">
+          @for (group of upcoming(); track group.title) {
+            <section class="sw-section" [attr.aria-label]="group.title">
+              <h2 class="sw-section-title">{{ group.title }}</h2>
+              <ul class="trip-list">
+                @for (trip of group.trips; track trip.id) {
+                  <ng-container *ngTemplateOutlet="tripRow; context: {$implicit: trip}" />
+                }
+              </ul>
+            </section>
+          } @empty {
+            <app-empty-state
+              icon="calendar_month"
+              heading="Tu agenda está vacía"
+              message="Aquí verás tus próximos viajes confirmados, ordenados por semana."
+            />
+          }
+        </div>
+      </mat-tab>
+      <mat-tab label="Historial">
+        <div class="tab-body">
+          @if (history().length === 0) {
+            <app-empty-state
+              icon="history"
+              heading="Aún no tienes viajes anteriores"
+              message="Los viajes que completes aparecerán en tu historial."
+            />
+          } @else {
+            <ul class="trip-list">
+              @for (trip of history(); track trip.id) {
+                <ng-container *ngTemplateOutlet="tripRow; context: {$implicit: trip}" />
+              }
+            </ul>
+          }
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+  }
+
+  <app-notice-banner
+    tone="info"
+    icon="route"
+    [heading]="
+      openOffers()
+        ? 'Tienes ' + openOffers() + (openOffers() === 1 ? ' salida abierta' : ' salidas abiertas')
+        : ''
+    "
+    data-testid="offers-notice"
+  >
+    Los viajes aparecen aquí cuando aceptas un grupo en Mis salidas.
+    <a mat-button appButton="secondary" bannerAction routerLink="/driver/offers">Mis salidas</a>
   </app-notice-banner>
-
-  <app-card heading="Abrir un viaje" subheading="Ingresa el código que recibiste para el viaje.">
-    <form class="open-form" (ngSubmit)="open()" novalidate>
-      <div class="sw-field">
-        <label class="sw-field__label" for="trip-id">Código del viaje</label>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-icon matPrefix aria-hidden="true">qr_code_2</mat-icon>
-          <input matInput id="trip-id" [formControl]="tripId" autocomplete="off" />
-        </mat-form-field>
-      </div>
-      <button mat-flat-button appButton type="submit">Abrir viaje</button>
-    </form>
-  </app-card>
 </section>

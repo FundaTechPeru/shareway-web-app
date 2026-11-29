@@ -8,6 +8,7 @@ import {inject} from '@angular/core';
 import {catchError, throwError} from 'rxjs';
 import {AuthService} from '../auth/auth.service';
 import {NotificationService} from '../notifications/notification.service';
+import {PUBLIC_REQUEST} from './auth.interceptor';
 
 /**
  * Lets a caller handle some HTTP statuses itself (for example a 404 that just
@@ -71,7 +72,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       if (!(error instanceof HttpErrorResponse)) {
         return throwError(() => error);
       }
-      if (error.status === 401 && !isAuthRequest(req)) {
+      if (error.status === 401 && !isAuthRequest(req) && !req.context.get(PUBLIC_REQUEST)) {
         auth.logout({message: SESSION_EXPIRED_MESSAGE});
       } else if (!req.context.get(SILENT_STATUSES).includes(error.status)) {
         notifications.error(errorMessage(error));

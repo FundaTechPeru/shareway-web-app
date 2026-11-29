@@ -4,7 +4,7 @@ import {TestBed} from '@angular/core/testing';
 import {environment} from '../../../environments/environment';
 import {AuthService} from '../auth/auth.service';
 import {NotificationService} from '../notifications/notification.service';
-import {authInterceptor} from './auth.interceptor';
+import {PUBLIC_REQUEST, authInterceptor} from './auth.interceptor';
 import {
   SERVICE_STARTING_MESSAGE,
   SESSION_EXPIRED_MESSAGE,
@@ -58,6 +58,14 @@ describe('HTTP interceptors', () => {
       req.flush({});
     });
 
+    it('does not send the token to public endpoints', () => {
+      const url = `${api}/public/tracking/abc`;
+      http.get(url, {context: new HttpContext().set(PUBLIC_REQUEST, true)}).subscribe();
+      const req = controller.expectOne(url);
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush({});
+    });
+
     it('does not add the header without a token', () => {
       token = null;
       http.get(`${api}/users/me`).subscribe();
@@ -96,6 +104,16 @@ describe('HTTP interceptors', () => {
       failWith(`${api}/users/me`, 401);
       expect(auth.logout).toHaveBeenCalledWith({message: SESSION_EXPIRED_MESSAGE});
       expect(notifications.error).not.toHaveBeenCalled();
+    });
+
+    it('keeps the session on 401 from a public endpoint', () => {
+      failWith(
+        `${api}/public/tracking/abc`,
+        401,
+        null,
+        new HttpContext().set(PUBLIC_REQUEST, true),
+      );
+      expect(auth.logout).not.toHaveBeenCalled();
     });
 
     it('keeps the session on 401 from the login endpoint', () => {

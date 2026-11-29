@@ -17,24 +17,39 @@
   background: var(--sw-color-surface);
 }
 
-.open-form {
+.tab-body {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  flex-direction: column;
+  gap: 24px;
+  padding: 20px;
+  background: var(--sw-color-background);
+}
+
+// Each trip is its own card, as in CON-09.
+.trip-list {
+  display: flex;
+  flex-direction: column;
   gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 
-  .sw-field {
-    flex: 1;
-    min-width: 200px;
-  }
+.trip {
+  padding: 16px;
+  border: 1px solid var(--sw-color-border);
+  border-radius: var(--sw-radius-md);
+  background: var(--sw-color-surface);
 
-  button {
-    flex-shrink: 0;
+  &:hover {
+    border-color: var(--sw-color-border-strong);
   }
 }
 
-@media (max-width: 599.98px) {
-  .open-form button {
-    width: 100%;
-  }
+.inline-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 2px;
+  font-size: 16px;
+  vertical-align: -3px;
 }

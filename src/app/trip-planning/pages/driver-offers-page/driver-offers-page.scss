@@ -1,0 +1,45 @@
+// Form on the left and the published departures on the right on desktop;
+// stacked on phones.
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+
+  @media (min-width: 960px) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+
+.departure-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 16px;
+  border-radius: var(--sw-radius-sm);
+  background: var(--sw-color-background);
+}
+
+.group-title {
+  padding-top: 12px;
+  font: var(--sw-font-label);
+  color: var(--sw-color-ink-2);
+}
+
+.passenger {
+  min-height: 64px;
+}
+
+.confirm-actions {
+  margin-top: 12px;
+}
+
+.see-trips {
+  align-self: flex-start;
+}

@@ -1,0 +1,95 @@
+<section class="sw-page sw-page--narrow">
+  <header class="sw-page-header">
+    <div class="sw-page-header__text">
+      <h1 class="sw-page-title">Mis reservas</h1>
+      <p class="sw-page-subtitle">Tus asientos reservados, su estado y tu código de abordaje.</p>
+    </div>
+    <a mat-flat-button appButton routerLink="/passenger/trip-requests/new">
+      <mat-icon>add</mat-icon>
+      Programar viaje
+    </a>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  } @else if (loadFailed()) {
+    <app-card>
+      <app-empty-state
+        tone="error"
+        icon="wifi_off"
+        heading="No se pudieron cargar tus reservas."
+        message="Revisa tu conexión y vuelve a intentarlo."
+      >
+        <button mat-flat-button appButton emptyActions type="button" (click)="load()">
+          Reintentar
+        </button>
+      </app-empty-state>
+    </app-card>
+  } @else if (rows().length === 0) {
+    <app-card>
+      <app-empty-state
+        icon="event_seat"
+        heading="Aún no tienes reservas."
+        message="Programa un viaje y reserva tu asiento en una de las propuestas."
+      >
+        <a mat-flat-button appButton emptyActions routerLink="/passenger/trip-requests">
+          Ver mis solicitudes
+        </a>
+      </app-empty-state>
+    </app-card>
+  } @else {
+    <app-card class="sw-card--list">
+      <ul class="sw-list">
+        @for (row of rows(); track row.booking.bookingId) {
+          <li>
+            <a
+              class="sw-list-item"
+              [routerLink]="row.booking.bookingId"
+              [attr.data-id]="row.booking.bookingId"
+            >
+              @if (row.request; as r) {
+                <span class="sw-date" aria-hidden="true">
+                  <span class="sw-date__day">{{ r.travelDate | date: 'EEE' }}</span>
+                  <span class="sw-date__number">{{ r.travelDate | date: 'd' }}</span>
+                  <span class="sw-date__month">{{ r.travelDate | date: 'MMM' }}</span>
+                </span>
+              } @else {
+                <span class="sw-icon-bubble sw-icon-bubble--primary" aria-hidden="true">
+                  <mat-icon>event_seat</mat-icon>
+                </span>
+              }
+              <span class="sw-list-item__body">
+                <span class="sw-list-item__title">
+                  @if (row.request; as r) {
+                    {{ r.originLabel }} → {{ r.destinationLabel }}
+                  } @else {
+                    Reserva {{ row.booking.bookingId.slice(0, 8) }}
+                  }
+                </span>
+                @if (row.request; as r) {
+                  <span class="sw-list-item__support">
+                    {{ r.travelDate | date: 'fullDate' }} · {{ r.earliestDeparture }}–{{
+                      r.latestDeparture
+                    }}
+                  </span>
+                }
+                <span class="sw-list-item__meta">
+                  <app-status-chip
+                    [label]="labels[row.booking.status]"
+                    [tone]="tones[row.booking.status]"
+                  />
+                  @if (row.booking.estimatedAmount !== null) {
+                    <span class="sw-text-support">
+                      {{ row.booking.estimatedAmount | currency: row.booking.currency || 'PEN' }}
+                    </span>
+                  }
+                </span>
+              </span>
+              <mat-icon class="sw-list-item__chevron" aria-hidden="true">chevron_right</mat-icon>
+            </a>
+          </li>
+        }
+      </ul>
+    </app-card>
+  }
+</section>

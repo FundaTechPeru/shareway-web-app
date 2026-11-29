@@ -1,4 +1,5 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {provideRouter} from '@angular/router';
 import {of} from 'rxjs';
 import {NotificationService} from '../../../core/notifications/notification.service';
 import {AvailabilityApiService} from '../../services/availability-api.service';
@@ -38,6 +39,7 @@ describe('AvailabilityPage', () => {
     notifications = {success: vi.fn(), error: vi.fn()};
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         {provide: AvailabilityApiService, useValue: api},
         {provide: NotificationService, useValue: notifications},
       ],
@@ -68,7 +70,7 @@ describe('AvailabilityPage', () => {
         {dayOfWeek: 'FRIDAY', startTime: '18:00', endTime: '20:00'},
       ],
     });
-    expect(notifications.success).toHaveBeenCalledWith('Disponibilidad guardada.');
+    expect(notifications.success).toHaveBeenCalledWith('Horario habitual guardado.');
   });
 
   it('blocks saving invalid or overlapping slots', async () => {

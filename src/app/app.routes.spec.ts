@@ -34,11 +34,17 @@ describe('app routes', () => {
   describe('anonymous user', () => {
     beforeEach(() => setup(null));
 
-    it('shows the login at the root and for unknown URLs', async () => {
+    it('shows the landing page at the root and for unknown URLs', async () => {
       await harness.navigateByUrl('/');
-      expect(url()).toBe('/login');
+      expect(url()).toBe('/');
+      expect(harness.routeNativeElement?.textContent).toContain('Cómo funciona');
       await harness.navigateByUrl('/does-not-exist');
-      expect(url()).toBe('/login');
+      expect(url()).toBe('/');
+    });
+
+    it('can open a public tracking link without logging in', async () => {
+      await harness.navigateByUrl('/seguimiento/demo-en-curso');
+      expect(url()).toBe('/seguimiento/demo-en-curso');
     });
 
     it('can open the register page', async () => {
@@ -62,8 +68,9 @@ describe('app routes', () => {
       '/passenger/trip-requests',
       '/passenger/trip-requests/new',
       '/passenger/trip-requests/abc',
+      '/passenger/bookings',
       '/passenger/bookings/abc',
-      '/passenger/bookings/new?requestId=r1',
+      '/passenger/bookings/new?requestId=r1&groupId=g1',
       '/passenger/payment-methods',
       '/passenger/payments',
       '/passenger/become-driver',
@@ -94,6 +101,7 @@ describe('app routes', () => {
       '/driver/documents',
       '/driver/vehicles',
       '/driver/availability',
+      '/driver/offers',
       '/driver/earnings',
       '/driver/earnings/s1',
       '/driver/trips',

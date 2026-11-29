@@ -7,19 +7,31 @@ export type BookingStatus =
 export interface FareEstimate {
   amount: number;
   currency: string;
-  ruleVersion: string;
+  ruleVersion: number;
 }
 
-/** POST /bookings */
+/** POST /bookings. The passenger is taken from the token. */
 export interface CreateBookingRequest {
+  /** Id of the trip request. */
   requestId: string;
+  /** `groupId` of the chosen match proposal. */
   groupId: string;
+  /** Card to charge; when missing, the backend uses the latest active card. */
+  paymentMethodId?: string;
 }
 
-/** POST /bookings (202) and GET /bookings/{id} */
+/** BookingResponse: POST /bookings (202), GET /bookings and GET /bookings/{id}. */
 export interface Booking {
   bookingId: string;
+  groupId: string;
+  requestId: string;
   status: BookingStatus;
+  estimatedAmount: number | null;
+  currency: string | null;
+  /** Boarding PIN, present once the booking is confirmed. */
+  boardingPin?: string | null;
+  /** Value of the boarding QR code, present once the booking is confirmed. */
+  qrToken?: string | null;
 }
 
 /** POST /bookings/{id}/cancel */

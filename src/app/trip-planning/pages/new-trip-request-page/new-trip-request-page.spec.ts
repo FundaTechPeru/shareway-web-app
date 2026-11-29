@@ -2,7 +2,6 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormControl, FormGroup} from '@angular/forms';
 import {Router, provideRouter} from '@angular/router';
 import {of} from 'rxjs';
-import {AuthService} from '../../../core/auth/auth.service';
 import {NotificationService} from '../../../core/notifications/notification.service';
 import {TripPlanningApiService} from '../../services/trip-planning-api.service';
 import {NewTripRequestPage, todayIso, tripRequestValidator} from './new-trip-request-page';
@@ -55,7 +54,6 @@ describe('NewTripRequestPage', () => {
       providers: [
         provideRouter([]),
         {provide: TripPlanningApiService, useValue: {create}},
-        {provide: AuthService, useValue: {currentUser: () => ({id: 'user-uuid'})}},
         {provide: NotificationService, useValue: {success: vi.fn(), error: vi.fn()}},
       ],
     });
@@ -76,7 +74,7 @@ describe('NewTripRequestPage', () => {
     });
     page.submit();
 
-    expect(create).toHaveBeenCalledWith('user-uuid', {
+    expect(create).toHaveBeenCalledWith({
       originLabel: 'Pueblo Libre (Plaza Bolívar)',
       destinationLabel: 'UPC Monterrico',
       operationZone: 'PUEBLO_LIBRE',

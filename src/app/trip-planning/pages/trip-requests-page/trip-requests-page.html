@@ -10,14 +10,6 @@
     </a>
   </header>
 
-  @if (!canListByUser) {
-    <!-- TODO(backend): GET /trip-requests must filter by the logged-in passenger (UUID). -->
-    <app-notice-banner tone="info" icon="schedule" heading="Disponible próximamente">
-      El listado de tus solicitudes depende de una actualización del servicio de viajes. Mientras
-      tanto, puedes ver cada solicitud justo después de crearla.
-    </app-notice-banner>
-  }
-
   @if (loading()) {
     <mat-progress-bar mode="indeterminate" />
   } @else if (loadFailed()) {
@@ -47,10 +39,10 @@
         @for (request of requests(); track request.id) {
           <li>
             <a class="sw-list-item" [routerLink]="request.id" [attr.data-id]="request.id">
-              <span class="date" aria-hidden="true">
-                <span class="day">{{ request.travelDate | date: 'EEE' }}</span>
-                <span class="number">{{ request.travelDate | date: 'd' }}</span>
-                <span class="month">{{ request.travelDate | date: 'MMM' }}</span>
+              <span class="sw-date" aria-hidden="true">
+                <span class="sw-date__day">{{ request.travelDate | date: 'EEE' }}</span>
+                <span class="sw-date__number">{{ request.travelDate | date: 'd' }}</span>
+                <span class="sw-date__month">{{ request.travelDate | date: 'MMM' }}</span>
               </span>
               <span class="sw-list-item__body">
                 <span class="sw-list-item__title">
@@ -61,7 +53,7 @@
                     request.latestDeparture
                   }}
                 </span>
-                <span class="chip">
+                <span class="sw-list-item__meta">
                   <app-status-chip [label]="labels[request.status]" [tone]="tones[request.status]" />
                 </span>
               </span>

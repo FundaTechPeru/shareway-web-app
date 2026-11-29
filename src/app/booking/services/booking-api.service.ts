@@ -9,11 +9,7 @@ import {
   FareEstimate,
 } from '../model/booking.model';
 
-/**
- * Booking & Pricing. TODO(backend): the gateway does not route
- * /api/v1/bookings|fares|fare-rules to the Booking service yet (404) and does
- * not inject X-User-Id from the JWT (backend blocker #2 in docs/PROGRESS.md).
- */
+/** Booking & Pricing (PASSENGER): fares and the passenger's bookings. */
 @Injectable({providedIn: 'root'})
 export class BookingApiService {
   private readonly http = inject(HttpClient);
@@ -33,6 +29,11 @@ export class BookingApiService {
     return this.http.post<Booking>(`${this.baseUrl}/bookings`, request, {
       headers: {'Idempotency-Key': idempotencyKey},
     });
+  }
+
+  /** The logged-in passenger's bookings. */
+  list(): Observable<Booking[]> {
+    return this.http.get<Booking[]>(`${this.baseUrl}/bookings`);
   }
 
   get(bookingId: string): Observable<Booking> {
