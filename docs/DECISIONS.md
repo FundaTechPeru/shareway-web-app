@@ -9,7 +9,7 @@ did not settle a question. Each entry says what was decided and why.
   verification checklist). `/passenger/home` is a small page in `core/layout`
   because it summarizes several bounded contexts.
 - **Root URL.** `/` redirects to `/login`; logged-in users are sent from there to
-  their home by `guestGuard`.
+  their home by `guestGuard`. (Replaced in phase 6 by the public home page.)
 
 ## Phase 1 — auth (US-31, US-32)
 
@@ -188,3 +188,88 @@ Only the look changed: logic, services and routes stay the same.
 - **Login and register** follow ADM-01: brand panel in primary dark on
   desktop, form card on the right; on phones only the logo and the card.
 
+
+## Phase 6 — web scope and API sync (`feature/us-21-web-scope-and-api-sync`, US-21)
+
+- **What each client does.** The mobile app (Flutter) handles everything that
+  happens during the trip: book on the spot, board with QR or PIN, trip in
+  progress, map and the emergency button. The web handles self-service and
+  planning: schedule trips, bookings, cards and payments, driver onboarding
+  (documents, vehicles), published departures and earnings, plus the public
+  pages (home and emergency tracking). The admin web handles internal
+  management. Rule: nothing done inside the car lives in the web; the web may
+  show a trip but never operates it.
+- **OpenAPI specs checked.** Read-only GET of `/v3/api-docs/*` on the gateway
+  on 2026-11-29. Trip Planning, Booking and Payments match the contract of
+  the plan, with these differences (the spec wins):
+  - `GET /driver-availabilities/{id}/match-proposals` exists and returns the
+    passengers grouped in a departure (`DriverGroupProposalResponse`). "Mis
+    salidas" uses it to show the group before accepting it.
+  - `FareEstimateResponse.ruleVersion` is an integer (shown as `v2`).
+  - `POST /trip-requests/{id}/match-proposals` answers 200 with a list.
+  - `seatsRequested` and `availableSeats` are optional in the requests; the
+    web always sends them.
+  - Booking also exposes `GET /fare-rules` and `/fare-rules/{id}` (not used).
+  Driver Management and Trip Execution answered 502 ("API documentation is
+  not available") during the whole session, so the trip DTO (`ViajeDto`)
+  follows the plan and the adapter is tolerant (see below).
+- **Trip Planning ids.** Ids are UUID strings and the backend takes the user
+  from the token, so the Long id adapter, the client-side "my requests"
+  filter and their notices were removed.
+- **Driver departures.** The `/driver-availabilities` resource is called
+  `DriverAvailability` in code (same as the DTO) and "Mis salidas" in the UI
+  (`/driver/offers`). The weekly schedule of Driver Management is now
+  "Horario habitual", and both pages explain the difference. The zone list
+  is the districts of the place selector, so passenger requests and driver
+  departures share the same `operationZone` codes. Up to 8 seats.
+- **Accepting a group** is disabled while the group has no passengers, and
+  rejecting asks for an inline confirmation.
+- **Booking a proposal.** "Reservar" passes `requestId` and the proposal
+  `groupId` as query params. The page shows the fare and the passenger's
+  cards; the default option is "Usar mi última tarjeta activa", which sends
+  no `paymentMethodId`. If the passenger has no cards, booking is disabled
+  with a link to add one; if the cards cannot be loaded, the backend default
+  is used.
+- **My bookings.** `GET /bookings` has no trip data, so the list joins each
+  booking with the passenger's trip requests to show the route and date (if
+  that call fails the list still shows the bookings). Active bookings come
+  first, soonest trip first.
+- **PIN and QR** are shown only when the booking is `CONFIRMED` and the
+  backend sent `boardingPin` or `qrToken`. The QR is drawn as an inline SVG
+  with `qrcode-generator` (small, ES module, no dependencies), without
+  `innerHTML` or canvas.
+- **Driver trips are read only.** Boarding validation, start, finish and
+  cancel were removed with their API methods, forms and tests. "Mis viajes"
+  uses `GET /trips/mine`: "Próximos" (scheduled or in progress) grouped as
+  this week, next week, later and without date; "Historial" latest first.
+  The "open a trip by code" form was removed. The notice shows how many
+  departures are still open in "Mis salidas".
+- **Tolerant trip adapter.** The shape of `ruta.puntos[]` is not documented,
+  so a point may be a string or an object (`nombre`, `etiqueta`,
+  `descripcion`, `direccion` or `label`, plus `lat`/`lng` or
+  `latitud`/`longitud`).
+- **Public home page.** `/` is the landing page (guestGuard still sends
+  logged-in users to their home) and unknown URLs go to `/`. "Descarga la
+  app" points to the app section of the same page until the app is
+  published.
+- **Public tracking page.** `/seguimiento/:token` is in Spanish because the
+  backend builds that URL. Same three states as the mobile app: live, alert
+  sent and expired (410 or a finished trip, EME-03 style), plus not found
+  (404) and a load error. It refreshes every 30 s while the trip is active
+  and stops afterwards; a failed refresh keeps the data on screen with a
+  note. The emergency contact text is gender neutral. No map for now (the
+  plan makes it optional).
+- **Public requests.** A `PUBLIC_REQUEST` HTTP context flag makes the auth
+  interceptor skip the token and the error interceptor skip the logout on
+  401, so a logged-in user who opens a tracking link keeps their session.
+- **Simulated tracking.** The gateway still answers 401 on
+  `/api/v1/public/tracking/*`, so outside production the tokens
+  `demo-en-curso`, `demo-alerta`, `demo-finalizado` and `demo-vencido`
+  answer with simulated data. Real tokens always call the backend.
+- **Menus.** Passenger: Inicio, Programar viaje, Mis solicitudes, Mis
+  reservas, Tarjetas, Mis pagos, and "Quiero ser conductor" at the end so the
+  onboarding stays reachable. Driver: Inicio, Mis salidas, Mis viajes,
+  Horario habitual, Documentos, Vehículos, Ganancias.
+- **Shared pieces.** The CON-09 date block moved to the global page styles
+  (`.sw-date`); `app-route-stops`, `app-qr-code` and `app-public-header` are
+  new shared components.
