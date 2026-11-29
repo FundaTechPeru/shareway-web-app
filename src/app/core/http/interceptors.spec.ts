@@ -5,6 +5,7 @@ import {environment} from '../../../environments/environment';
 import {AuthService} from '../auth/auth.service';
 import {NotificationService} from '../notifications/notification.service';
 import {PUBLIC_REQUEST, authInterceptor} from './auth.interceptor';
+import {HANDLED_ERROR_CODES} from './error-codes';
 import {
   SERVICE_STARTING_MESSAGE,
   SESSION_EXPIRED_MESSAGE,
@@ -125,6 +126,39 @@ describe('HTTP interceptors', () => {
       expect(caught).toBe(true);
       expect(auth.logout).not.toHaveBeenCalled();
       expect(notifications.error).toHaveBeenCalledWith('Credenciales inválidas');
+    });
+
+    it.each(['email/verify', '2fa/verify', 'challenges/resend'])(
+      'keeps the session on 401 from /auth/%s',
+      path => {
+        let caught = false;
+        http.post(`${api}/auth/${path}`, {}).subscribe({error: () => (caught = true)});
+        controller
+          .expectOne(`${api}/auth/${path}`)
+          .flush({code: 'INVALID_CODE'}, {status: 401, statusText: 'Unauthorized'});
+        expect(caught).toBe(true);
+        expect(auth.logout).not.toHaveBeenCalled();
+      },
+    );
+
+    it('prefers the Spanish text of a known error code', () => {
+      failWith(`${api}/auth/register`, 503, null);
+      failWith(`${api}/auth/register`, 502, {code: 'EMAIL_DELIVERY_FAILED', message: 'Brevo down'});
+      expect(notifications.error).toHaveBeenLastCalledWith(SERVICE_STARTING_MESSAGE);
+      failWith(`${api}/auth/register`, 500, {code: 'EMAIL_DELIVERY_FAILED', message: 'Brevo down'});
+      expect(notifications.error).toHaveBeenLastCalledWith(
+        'No pudimos enviar el correo. Intenta más tarde.',
+      );
+    });
+
+    it('stays silent for error codes the caller handles', () => {
+      const context = new HttpContext().set(HANDLED_ERROR_CODES, ['INVALID_CODE']);
+      failWith(`${api}/auth/2fa/verify`, 401, {code: 'INVALID_CODE'}, context);
+      expect(notifications.error).not.toHaveBeenCalled();
+      failWith(`${api}/auth/2fa/verify`, 410, {code: 'CHALLENGE_LOCKED'}, context);
+      expect(notifications.error).toHaveBeenCalledWith(
+        'Superaste los intentos permitidos. Vuelve a iniciar sesión.',
+      );
     });
 
     it('stays silent for statuses the caller handles', () => {
