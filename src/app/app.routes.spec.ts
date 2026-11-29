@@ -34,11 +34,12 @@ describe('app routes', () => {
   describe('anonymous user', () => {
     beforeEach(() => setup(null));
 
-    it('shows the login at the root and for unknown URLs', async () => {
+    it('shows the landing page at the root and for unknown URLs', async () => {
       await harness.navigateByUrl('/');
-      expect(url()).toBe('/login');
+      expect(url()).toBe('/');
+      expect(harness.routeNativeElement?.textContent).toContain('Cómo funciona');
       await harness.navigateByUrl('/does-not-exist');
-      expect(url()).toBe('/login');
+      expect(url()).toBe('/');
     });
 
     it('can open the register page', async () => {

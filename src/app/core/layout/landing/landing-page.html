@@ -1,0 +1,134 @@
+<app-public-header>
+  <a mat-button appButton="secondary" routerLink="/login">Iniciar sesión</a>
+  <a mat-flat-button appButton routerLink="/register" class="header-register">Crear cuenta</a>
+</app-public-header>
+
+<main>
+  <section class="hero">
+    <div class="inner hero-inner">
+      <div class="hero-text">
+        <p class="eyebrow">Lima · viajes compartidos</p>
+        <h1>Viajes compartidos programados con conductores verificados</h1>
+        <p class="lead">
+          Programa tu viaje, comparte el auto con personas que van hacia tu zona y paga menos por
+          llegar a tu universidad o trabajo.
+        </p>
+        <div class="hero-actions">
+          <a mat-flat-button appButton="soft" routerLink="/register">Crear cuenta</a>
+          <a mat-stroked-button appButton="secondary" class="on-dark" routerLink="/login">
+            Iniciar sesión
+          </a>
+          <a mat-button class="on-dark-link" [href]="appUrl">
+            <mat-icon>smartphone</mat-icon>
+            Descarga la app
+          </a>
+        </div>
+      </div>
+      <div class="hero-card" aria-hidden="true">
+        <span class="hero-card__label">Mañana · Sale 7:10 a. m.</span>
+        <span class="hero-card__route">Pueblo Libre → San Isidro</span>
+        <span class="hero-card__meta">3 pasajeros · S/ 7.50</span>
+        <span class="hero-card__chip"><mat-icon>check</mat-icon> Confirmado</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="how-title">
+    <div class="inner">
+      <h2 id="how-title" class="band-title">Cómo funciona</h2>
+      <ol class="steps">
+        @for (step of steps; track step.title; let i = $index) {
+          <li class="step">
+            <span class="step-number" aria-hidden="true">{{ i + 1 }}</span>
+            <span class="sw-icon-bubble sw-icon-bubble--primary" aria-hidden="true">
+              <mat-icon>{{ step.icon }}</mat-icon>
+            </span>
+            <h3>{{ step.title }}</h3>
+            <p>{{ step.text }}</p>
+          </li>
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="band band--white" aria-label="Para pasajeros y conductores">
+    <div class="inner audiences">
+      <article class="audience">
+        <span class="sw-icon-bubble sw-icon-bubble--primary" aria-hidden="true">
+          <mat-icon>person</mat-icon>
+        </span>
+        <h2>Para pasajeros</h2>
+        <ul>
+          @for (point of passengerPoints; track point) {
+            <li><mat-icon aria-hidden="true">check</mat-icon>{{ point }}</li>
+          }
+        </ul>
+        <a mat-flat-button appButton routerLink="/register">Crear cuenta de pasajero</a>
+      </article>
+      <article class="audience">
+        <span class="sw-icon-bubble sw-icon-bubble--warning" aria-hidden="true">
+          <mat-icon>directions_car</mat-icon>
+        </span>
+        <h2>Para conductores</h2>
+        <ul>
+          @for (point of driverPoints; track point) {
+            <li><mat-icon aria-hidden="true">check</mat-icon>{{ point }}</li>
+          }
+        </ul>
+        <p class="audience-note">
+          Crea tu cuenta y, desde tu perfil, completa el registro de conductor.
+        </p>
+        <a mat-stroked-button appButton="secondary" routerLink="/register">Quiero conducir</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="safety-title">
+    <div class="inner">
+      <h2 id="safety-title" class="band-title">Tu seguridad primero</h2>
+      <div class="safety">
+        @for (item of safety; track item.title) {
+          <article class="safety-item">
+            <span class="sw-icon-bubble sw-icon-bubble--success" aria-hidden="true">
+              <mat-icon>{{ item.icon }}</mat-icon>
+            </span>
+            <div>
+              <h3>{{ item.title }}</h3>
+              <p>{{ item.text }}</p>
+            </div>
+          </article>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="app" class="band band--white" aria-labelledby="app-title">
+    <div class="inner app-band">
+      <span class="sw-icon-bubble sw-icon-bubble--primary" aria-hidden="true">
+        <mat-icon>smartphone</mat-icon>
+      </span>
+      <div class="app-text">
+        <h2 id="app-title">Descarga la app</h2>
+        <p>
+          El día del viaje usa la app móvil de ShareWay: abordaje con QR o PIN, viaje en curso y
+          botón de emergencia. Muy pronto en Android.
+        </p>
+      </div>
+      <a mat-flat-button appButton [href]="appUrl">
+        <mat-icon>download</mat-icon>
+        Descarga la app
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="inner footer-inner">
+    <span>ShareWay · viajes compartidos y programados</span>
+    <nav aria-label="Enlaces del pie de página">
+      <a routerLink="/login">Iniciar sesión</a>
+      <a routerLink="/register">Crear cuenta</a>
+    </nav>
+    <span>© {{ year }} FundaTech · Lima, Perú</span>
+  </div>
+</footer>
