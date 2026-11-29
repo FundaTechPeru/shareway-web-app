@@ -12,6 +12,7 @@ import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatProgressBarModule} from '@angular/material/progress-bar';
+import {RouterLink} from '@angular/router';
 import {NotificationService} from '../../../core/notifications/notification.service';
 import {
   Availability,
@@ -34,6 +35,7 @@ type WeekForm = FormGroup<Record<DayOfWeek, FormArray<SlotForm>>>;
   selector: 'app-availability-page',
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
@@ -115,7 +117,7 @@ export class AvailabilityPage implements OnInit {
       next: saved => {
         this.setSchedule(saved);
         this.saving.set(false);
-        this.notifications.success('Disponibilidad guardada.');
+        this.notifications.success('Horario habitual guardado.');
       },
       error: () => this.saving.set(false),
     });

@@ -30,7 +30,7 @@ export const DRIVER_MANAGEMENT_ROUTES: Routes = [
   },
   {
     path: 'availability',
-    title: 'Mi disponibilidad · ShareWay',
+    title: 'Horario habitual · ShareWay',
     loadComponent: () =>
       import('./pages/availability-page/availability-page').then(m => m.AvailabilityPage),
   },
