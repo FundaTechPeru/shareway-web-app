@@ -273,3 +273,56 @@ Only the look changed: logic, services and routes stay the same.
 - **Shared pieces.** The CON-09 date block moved to the global page styles
   (`.sw-date`); `app-route-stops`, `app-qr-code` and `app-public-header` are
   new shared components.
+
+## Phase 7 — email verification and 2FA (`feature/us-xx-email-verification-2fa`)
+
+- **Contract.** Driver Management has the flow programmed but not deployed,
+  so the web follows the contract given for this phase and the tests use
+  simulated responses. Where it differs from section 4.2 of the plan, the
+  given contract wins: register returns `purpose` plus the user fields
+  (not `emailVerificationRequired`), resend returns `remainingResends`,
+  and every error carries a `code`.
+- **Both login modes.** Login accepts 200 with a token (`TWO_FACTOR_ENABLED`
+  off) and 202 with a challenge. The response body decides, not the status:
+  a body with `challengeId` is a challenge.
+- **Older backend.** If register answers without `challengeId` (the
+  currently deployed backend), the web logs in right away as before, so
+  sign-up keeps working until the new backend is released.
+- **One page.** `/verify` serves both purposes. It is not guest-only,
+  because a passenger who just became a driver logs in again while still
+  holding the old token. The challenge lives in a signal in memory; a reload
+  or opening the URL directly goes to `/login`.
+- **Code field.** A single field (not six boxes): `inputmode="numeric"`
+  and `autocomplete="one-time-code"` let phones fill the code from the
+  email, and pasting a full code works. Non-digits are removed and the code
+  is sent once it has six digits; the "Verificar" button stays for manual
+  sending.
+- **Errors by `code`.** A new `HANDLED_ERROR_CODES` HTTP context lists the
+  codes a caller shows itself, so the error interceptor skips the snackbar:
+  login handles `EMAIL_NOT_VERIFIED`; verify handles `INVALID_CODE`,
+  `CODE_EXPIRED`, `CHALLENGE_LOCKED` and `CHALLENGE_UNAVAILABLE`; resend
+  handles the resend codes. Other codes, such as `EMAIL_DELIVERY_FAILED` on
+  register, show a Spanish text per code in the snackbar, which wins over
+  the backend `message`.
+- **Error states.** `INVALID_CODE` shows the attempts left when they come,
+  and `remainingAttempts: 0` counts as locked. `CODE_EXPIRED` turns the
+  amber banner red and enables "Reenviar código". `CHALLENGE_LOCKED` and
+  `CHALLENGE_UNAVAILABLE` replace the card with the EME-03 style error state
+  and "Volver a iniciar sesión". `RESEND_LIMIT_REACHED` hides the resend
+  button but keeps the field, because the last code may still be valid.
+- **Cooldown length.** The contract does not name the field of
+  `RESEND_COOLDOWN`, so the page reads `resendAvailableIn`, `retryAfter`,
+  `retryAfterSeconds` or `secondsRemaining`, then the `Retry-After`
+  header, and waits 60 s (the plan's cooldown) if none is present.
+- **Session-safe 401.** `/auth/email/verify`, `/auth/2fa/verify` and
+  `/auth/challenges/resend` join login and register in the list of
+  endpoints whose 401 never logs out.
+- **Become a driver.** The new login after creating the driver profile also
+  goes through `/verify` when the backend asks for a code, and then lands on
+  the driver home. The optional backend change (a new token from
+  `POST /users/me/driver-profile`) is not assumed.
+- **Admins.** If an admin passes the code, the session is closed with the
+  message to use the admin panel, as the login page already does.
+- **Bundle budget.** The verification logic in `AuthService` is part of the
+  initial bundle (504.89 kB, budget warning at 500 kB). The budget was left
+  as is; it is a warning, not an error.
