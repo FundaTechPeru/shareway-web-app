@@ -16,8 +16,9 @@ import {ButtonVariantDirective} from '../../../shared/components/button/button-v
 import {Card} from '../../../shared/components/card/card';
 import {EmptyState} from '../../../shared/components/empty-state/empty-state';
 import {NoticeBanner} from '../../../shared/components/notice-banner/notice-banner';
+import {RouteStops} from '../../../shared/components/route-stops/route-stops';
 import {StatusChip} from '../../../shared/components/status-chip/status-chip';
-import {TRIP_STATUS_LABELS, TRIP_STATUS_TONES, Trip} from '../../model/trip.model';
+import {RouteStop, TRIP_STATUS_LABELS, TRIP_STATUS_TONES, Trip} from '../../model/trip.model';
 import {TripExecutionApiService} from '../../services/trip-execution-api.service';
 
 /**
@@ -36,6 +37,7 @@ import {TripExecutionApiService} from '../../services/trip-execution-api.service
     Card,
     EmptyState,
     NoticeBanner,
+    RouteStops,
     StatusChip,
   ],
   templateUrl: './trip-page.html',
@@ -56,6 +58,10 @@ export class TripPage implements OnInit {
   protected readonly boardedCount = computed(
     () => this.trip()?.boardings.filter(b => b.boarded).length ?? 0,
   );
+
+  protected stopLabels(stops: RouteStop[]): string[] {
+    return stops.map(stop => stop.label);
+  }
 
   ngOnInit(): void {
     this.load();

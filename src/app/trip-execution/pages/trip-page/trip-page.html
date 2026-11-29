@@ -55,22 +55,11 @@
 
     @if (t.route; as r) {
       <app-card heading="Ruta y paradas">
-        <ol class="stops" aria-label="Ruta del viaje">
-          <li class="stop stop--origin">
-            <span class="marker" aria-hidden="true"></span>
-            <span>{{ r.origin || 'Origen' }}</span>
-          </li>
-          @for (stop of r.stops; track $index) {
-            <li class="stop">
-              <span class="marker" aria-hidden="true"></span>
-              <span>{{ stop.label }}</span>
-            </li>
-          }
-          <li class="stop stop--destination">
-            <span class="marker" aria-hidden="true"></span>
-            <span>{{ r.destination || 'Destino' }}</span>
-          </li>
-        </ol>
+        <app-route-stops
+          [origin]="r.origin"
+          [destination]="r.destination"
+          [stops]="stopLabels(r.stops)"
+        />
       </app-card>
     }
 
