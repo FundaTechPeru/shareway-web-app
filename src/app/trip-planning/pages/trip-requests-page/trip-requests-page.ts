@@ -30,7 +30,6 @@ import {ButtonVariantDirective} from '../../../shared/components/button/button-v
     ButtonVariantDirective,
   ],
   templateUrl: './trip-requests-page.html',
-  styleUrl: './trip-requests-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TripRequestsPage implements OnInit {
