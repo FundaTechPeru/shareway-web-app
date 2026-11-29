@@ -1,0 +1,166 @@
+<div class="auth-page">
+  <aside class="brand-panel" aria-hidden="true">
+    <div class="brand">
+      <app-brand-logo [size]="56" inverted />
+      <span>
+        <span class="brand-name">ShareWay</span>
+        <span class="brand-tagline">Pasajeros y conductores</span>
+      </span>
+    </div>
+    <p class="claim">Tu cuenta, protegida con un código que solo tú recibes.</p>
+    <ul class="features">
+      <li>
+        <span class="feature-icon"><mat-icon>mark_email_read</mat-icon></span>
+        Confirmamos que el correo es tuyo
+      </li>
+      <li>
+        <span class="feature-icon"><mat-icon>verified_user</mat-icon></span>
+        Un código nuevo en cada inicio de sesión
+      </li>
+      <li>
+        <span class="feature-icon"><mat-icon>lock</mat-icon></span>
+        Nadie de ShareWay te pedirá este código
+      </li>
+    </ul>
+  </aside>
+
+  <main class="form-panel">
+    <div class="mobile-brand">
+      <app-brand-logo [size]="40" />
+      ShareWay
+    </div>
+
+    <section class="auth-card">
+      @if (failureView(); as view) {
+        <app-empty-state icon="lock" tone="error" [heading]="view.heading" [message]="view.message">
+          <button mat-flat-button appButton block emptyActions type="button" (click)="backToLogin()">
+            Volver a iniciar sesión
+          </button>
+        </app-empty-state>
+      } @else {
+        @if (verifying() || resending()) {
+          <mat-progress-bar mode="indeterminate" />
+        }
+        <header class="card-header">
+          <span class="sw-icon-bubble sw-icon-bubble--primary verify-icon" aria-hidden="true">
+            <mat-icon>{{ isEmailVerification() ? 'mark_email_unread' : 'shield' }}</mat-icon>
+          </span>
+          <h1>{{ isEmailVerification() ? 'Confirma tu correo' : 'Verifica que eres tú' }}</h1>
+          <p>
+            Te enviamos un código de 6 dígitos a
+            <strong class="masked-email">{{ challenge()?.maskedEmail }}</strong>.
+            @if (isEmailVerification()) {
+              Ingrésalo para activar tu cuenta.
+            } @else {
+              Ingrésalo para terminar de iniciar sesión.
+            }
+          </p>
+        </header>
+
+        @if (expired()) {
+          <app-notice-banner tone="error" heading="El código venció">
+            Pide uno nuevo con "Reenviar código".
+          </app-notice-banner>
+        } @else {
+          <app-notice-banner tone="warning" icon="schedule">
+            El código vence en <strong>{{ clock(secondsLeft()) }}</strong>
+          </app-notice-banner>
+        }
+
+        <form class="sw-form" novalidate (submit)="$event.preventDefault(); verify()">
+          <div class="sw-field">
+            <label class="sw-field__label" for="verify-code">Código de verificación</label>
+            <mat-form-field appearance="outline" class="code-field">
+              <input
+                #codeInput
+                matInput
+                id="verify-code"
+                name="code"
+                class="code-input"
+                type="text"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                pattern="[0-9]*"
+                placeholder="000000"
+                [attr.maxlength]="codeLength"
+                [value]="code()"
+                [disabled]="verifying()"
+                [attr.aria-invalid]="errorText() !== null"
+                aria-describedby="verify-code-hint"
+                (input)="onCodeInput($event)"
+              />
+            </mat-form-field>
+            @if (errorText(); as text) {
+              <p class="code-error" role="alert">{{ text }}</p>
+            } @else {
+              <p id="verify-code-hint" class="code-hint">
+                Puedes pegar el código; se envía solo al completar los 6 dígitos.
+              </p>
+            }
+          </div>
+
+          <button
+            mat-flat-button
+            appButton
+            block
+            type="submit"
+            [disabled]="verifying() || code().length !== codeLength"
+          >
+            Verificar
+          </button>
+        </form>
+
+        @if (resendsExhausted()) {
+          <app-notice-banner tone="error" heading="Ya no puedes pedir más códigos">
+            Vuelve a iniciar sesión para recibir uno nuevo.
+            <button
+              bannerAction
+              mat-button
+              appButton="secondary"
+              type="button"
+              (click)="backToLogin()"
+            >
+              Volver a iniciar sesión
+            </button>
+          </app-notice-banner>
+        } @else {
+          <p class="resend">
+            <span>¿No te llegó?</span>
+            <button
+              mat-button
+              appButton="secondary"
+              type="button"
+              class="resend-button"
+              [disabled]="!canResend()"
+              (click)="resend()"
+            >
+              @if (resendIn() > 0) {
+                Reenviar en {{ clock(resendIn()) }}
+              } @else {
+                Reenviar código
+              }
+            </button>
+          </p>
+        }
+
+        <button
+          mat-stroked-button
+          appButton="secondary"
+          block
+          type="button"
+          class="other-account"
+          (click)="backToLogin()"
+        >
+          Usar otra cuenta
+        </button>
+
+        <p class="note">
+          <mat-icon aria-hidden="true">mail</mat-icon>
+          Si no ves el correo, revisa tu carpeta de spam o de promociones.
+        </p>
+      }
+    </section>
+
+    <p class="footer">ShareWay · viajes compartidos y programados</p>
+  </main>
+</div>
