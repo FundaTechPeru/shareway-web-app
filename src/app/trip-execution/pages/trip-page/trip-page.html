@@ -4,169 +4,121 @@
     Mis viajes
   </a>
 
-  @if (loading() || busy()) {
+  @if (loading()) {
     <mat-progress-bar mode="indeterminate" />
   }
 
   @if (trip(); as t) {
-    <app-card heading="Viaje">
-      <app-status-chip
-        cardHeaderAction
-        [label]="t.status === 'UNKNOWN' ? t.rawStatus : labels[t.status]"
-        [tone]="tones[t.status]"
-      />
+    <app-notice-banner tone="info" icon="smartphone" data-testid="mobile-notice">
+      El viaje se opera desde la app móvil de ShareWay.
+    </app-notice-banner>
 
-      @if (!isMine()) {
-        <app-notice-banner tone="error" icon="block">
-          Este viaje no está asignado a tu cuenta.
-        </app-notice-banner>
-      }
-
-      <div class="boarded">
+    <app-card>
+      <div class="route">
         <span class="sw-icon-bubble sw-icon-bubble--primary" aria-hidden="true">
-          <mat-icon>group</mat-icon>
+          <mat-icon>route</mat-icon>
         </span>
         <div class="sw-list-item__body">
-          <span class="sw-text-support">A bordo</span>
-          <span class="sw-amount">{{ boardedCount() }} de {{ t.boardings.length }} pasajeros</span>
+          <h1 class="route-title">
+            @if (t.route; as r) {
+              {{ r.origin || 'Origen' }} → {{ r.destination || 'Destino' }}
+            } @else {
+              Viaje {{ t.id.slice(0, 8) }}
+            }
+          </h1>
+          <span>
+            <app-status-chip
+              [label]="t.status === 'UNKNOWN' ? t.rawStatus : labels[t.status]"
+              [tone]="tones[t.status]"
+            />
+          </span>
         </div>
       </div>
 
-      @if (t.startedAt || t.finishedAt) {
-        <dl class="sw-details">
-          @if (t.startedAt) {
-            <dt>Inicio</dt>
-            <dd>{{ t.startedAt | date: 'medium' }}</dd>
-          }
-          @if (t.finishedAt) {
-            <dt>Fin</dt>
-            <dd>{{ t.finishedAt | date: 'medium' }}</dd>
-          }
-        </dl>
-      }
-
-      @if (confirmingCancel()) {
-        <div class="cancel">
-          <div class="sw-field">
-            <label class="sw-field__label" for="cancel-reason">Motivo de la cancelación</label>
-            <mat-form-field appearance="outline">
-              <input matInput id="cancel-reason" [formControl]="cancelReason" />
-              @if (cancelReason.invalid) {
-                <mat-error>Indica el motivo.</mat-error>
-              }
-            </mat-form-field>
-          </div>
-          <div class="sw-actions sw-actions--stack">
-            <button
-              mat-stroked-button
-              appButton="secondary"
-              type="button"
-              (click)="confirmingCancel.set(false)"
-            >
-              Volver
-            </button>
-            <button mat-flat-button appButton="danger" type="button" (click)="cancel()">
-              Confirmar cancelación
-            </button>
-          </div>
-        </div>
-      }
-
-      @if (isMine() && (t.status === 'SCHEDULED' || t.status === 'IN_PROGRESS')) {
-        <div cardActions class="sw-actions sw-actions--stack">
-          @if (t.status === 'SCHEDULED') {
-            <button
-              mat-stroked-button
-              appButton="danger"
-              type="button"
-              (click)="confirmingCancel.set(true)"
-              [disabled]="busy()"
-            >
-              Cancelar viaje
-            </button>
-            <button mat-flat-button appButton type="button" (click)="start()" [disabled]="busy()">
-              <mat-icon>play_arrow</mat-icon>
-              Iniciar viaje
-            </button>
-          }
-          @if (t.status === 'IN_PROGRESS') {
-            <button mat-flat-button appButton type="button" (click)="finish()" [disabled]="busy()">
-              <mat-icon>flag</mat-icon>
-              Finalizar viaje
-            </button>
-          }
-        </div>
-      }
+      <dl class="sw-details">
+        @if (t.route?.scheduledDeparture; as departure) {
+          <dt>Salida programada</dt>
+          <dd>{{ departure | date: 'EEEE d MMM, h:mm a' }}</dd>
+        }
+        @if (t.startedAt) {
+          <dt>Inicio</dt>
+          <dd>{{ t.startedAt | date: 'h:mm a' }}</dd>
+        }
+        @if (t.finishedAt) {
+          <dt>Fin</dt>
+          <dd>{{ t.finishedAt | date: 'h:mm a' }}</dd>
+        }
+        <dt>A bordo</dt>
+        <dd>{{ boardedCount() }} de {{ t.boardings.length }} pasajeros</dd>
+      </dl>
     </app-card>
 
-    <section class="sw-section" aria-labelledby="boarding-title">
-      <h2 id="boarding-title" class="sw-section-title">Abordaje de pasajeros</h2>
-      @for (boarding of t.boardings; track boarding.bookingId) {
-        <app-card class="boarding" [attr.data-booking]="boarding.bookingId">
-          <div class="boarding-row">
-            <span
-              class="sw-icon-bubble"
-              [class.sw-icon-bubble--success]="boarding.boarded"
-              [class.sw-icon-bubble--error]="!boarding.boarded && boarding.locked"
-              aria-hidden="true"
-            >
-              <mat-icon>
-                {{ boarding.boarded ? 'how_to_reg' : boarding.locked ? 'lock' : 'person' }}
-              </mat-icon>
-            </span>
-            <div class="sw-list-item__body">
-              <span class="sw-list-item__title">Reserva {{ boarding.bookingId.slice(0, 8) }}</span>
-              <span class="sw-list-item__support">
-                @if (boarding.boarded) {
-                  A bordo desde {{ boarding.boardedAt | date: 'shortTime' }}
-                } @else if (boarding.locked) {
-                  Bloqueado por intentos fallidos
-                } @else {
-                  Pendiente · {{ boarding.failedAttempts }} intento(s) fallido(s)
-                }
-              </span>
-            </div>
-          </div>
-          @if (isMine() && !boarding.boarded && !boarding.locked && t.status === 'SCHEDULED') {
-            <form class="pin-form" (ngSubmit)="validate(boarding)" novalidate>
-              <div class="sw-field">
-                <label class="sw-field__label" [for]="'pin-' + boarding.bookingId">
-                  PIN del pasajero
-                </label>
-                <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                  <mat-icon matPrefix aria-hidden="true">pin</mat-icon>
-                  <input
-                    matInput
-                    [id]="'pin-' + boarding.bookingId"
-                    [formControl]="pin(boarding)"
-                    inputmode="numeric"
-                    maxlength="6"
-                    autocomplete="off"
-                  />
-                  @if (pin(boarding).invalid && pin(boarding).touched) {
-                    <mat-error>Ingresa un PIN de 4 a 6 dígitos.</mat-error>
-                  }
-                </mat-form-field>
-              </div>
-              <button mat-flat-button appButton="soft" type="submit" [disabled]="busy()">
-                Validar
-              </button>
-            </form>
+    @if (t.route; as r) {
+      <app-card heading="Ruta y paradas">
+        <ol class="stops" aria-label="Ruta del viaje">
+          <li class="stop stop--origin">
+            <span class="marker" aria-hidden="true"></span>
+            <span>{{ r.origin || 'Origen' }}</span>
+          </li>
+          @for (stop of r.stops; track $index) {
+            <li class="stop">
+              <span class="marker" aria-hidden="true"></span>
+              <span>{{ stop.label }}</span>
+            </li>
           }
-        </app-card>
-      } @empty {
-        <app-card>
-          <app-empty-state icon="group" heading="Este viaje no tiene pasajeros." />
-        </app-card>
+          <li class="stop stop--destination">
+            <span class="marker" aria-hidden="true"></span>
+            <span>{{ r.destination || 'Destino' }}</span>
+          </li>
+        </ol>
+      </app-card>
+    }
+
+    <app-card heading="Pasajeros" class="sw-card--list">
+      @if (t.boardings.length === 0) {
+        <app-empty-state icon="group" heading="Este viaje aún no tiene pasajeros." />
+      } @else {
+        <ul class="sw-list">
+          @for (boarding of t.boardings; track boarding.bookingId; let i = $index) {
+            <li class="sw-list-item" [attr.data-booking]="boarding.bookingId">
+              <span
+                class="sw-icon-bubble"
+                [class.sw-icon-bubble--success]="boarding.boarded"
+                [class.sw-icon-bubble--error]="!boarding.boarded && boarding.locked"
+                aria-hidden="true"
+              >
+                <mat-icon>
+                  {{ boarding.boarded ? 'how_to_reg' : boarding.locked ? 'lock' : 'person' }}
+                </mat-icon>
+              </span>
+              <span class="sw-list-item__body">
+                <span class="sw-list-item__title">Pasajero {{ i + 1 }}</span>
+                <span class="sw-list-item__support">
+                  Reserva {{ boarding.bookingId.slice(0, 8) }}
+                </span>
+              </span>
+              @if (boarding.boarded) {
+                <app-status-chip
+                  [label]="'Abordó ' + (boarding.boardedAt | date: 'h:mm a')"
+                  tone="success"
+                />
+              } @else if (boarding.locked) {
+                <app-status-chip label="Bloqueado" tone="error" />
+              } @else {
+                <app-status-chip label="Pendiente" tone="neutral" />
+              }
+            </li>
+          }
+        </ul>
       }
-    </section>
+    </app-card>
   } @else if (!loading()) {
     <app-card>
       <app-empty-state
         tone="error"
         icon="wifi_off"
         heading="No se pudo cargar el viaje."
-        message="Revisa el código del viaje o vuelve a intentarlo en unos segundos."
+        message="Vuelve a intentarlo en unos segundos."
       >
         <button mat-flat-button appButton emptyActions type="button" (click)="load()">
           Reintentar

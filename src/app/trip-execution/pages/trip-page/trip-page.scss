@@ -1,33 +1,61 @@
-.boarded,
-.boarding-row {
+.route {
   display: flex;
   align-items: center;
   gap: 16px;
 }
 
-.cancel {
+.route-title {
+  font: var(--sw-font-section-title);
+  font-size: 22px;
+  line-height: 28px;
+}
+
+// Vertical route: origin, stops and destination joined by a line.
+.stops {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-  border-radius: var(--sw-radius-sm);
-  background: var(--sw-color-error-soft);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.pin-form {
+.stop {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: 12px;
+  min-height: 40px;
 
-  .sw-field {
-    flex: 1;
-    min-width: 160px;
+  &:not(:last-child)::after {
+    position: absolute;
+    top: 26px;
+    left: 6px;
+    width: 2px;
+    height: 28px;
+    background: var(--sw-color-border);
+    content: '';
   }
 }
 
-@media (max-width: 599.98px) {
-  .pin-form button {
-    width: 100%;
-  }
+.marker {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--sw-color-border-strong);
+  border-radius: 50%;
+  background: var(--sw-color-surface);
+}
+
+.stop--origin .marker {
+  border-color: var(--sw-color-primary);
+}
+
+.stop--destination .marker {
+  border-color: var(--sw-color-accent);
+  background: var(--sw-color-accent);
+}
+
+.stop--origin,
+.stop--destination {
+  font-weight: 500;
 }
