@@ -2,7 +2,6 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {provideRouter} from '@angular/router';
 import {of} from 'rxjs';
 import {provideAppLocale} from '../../../../testing/locale';
-import {AuthService} from '../../../core/auth/auth.service';
 import {MatchProposal, TripRequest} from '../../model/trip-request.model';
 import {TripPlanningApiService} from '../../services/trip-planning-api.service';
 import {TripRequestsPage} from '../trip-requests-page/trip-requests-page';
@@ -24,7 +23,11 @@ const request: TripRequest = {
 
 const proposal: MatchProposal = {
   id: 'p1',
+  groupId: 'g1',
   driverId: 'd1',
+  availableDate: '2026-11-20',
+  startTime: '07:00',
+  endTime: '08:00',
   estimatedFare: 8.5,
   estimatedDurationMinutes: 25,
   status: 'PROPOSED',
@@ -77,21 +80,20 @@ describe('TripRequestDetailPage', () => {
 });
 
 describe('TripRequestsPage', () => {
-  it('lists the passenger requests and explains the backend limitation', async () => {
-    const listMine = vi.fn(() => of([request]));
+  it('lists the passenger requests', async () => {
+    const list = vi.fn(() => of([request]));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         provideAppLocale(),
-        {provide: TripPlanningApiService, useValue: {listMine, canListByUser: false}},
-        {provide: AuthService, useValue: {currentUser: () => ({id: 'u1'})}},
+        {provide: TripPlanningApiService, useValue: {list}},
       ],
     });
     const fixture = TestBed.createComponent(TripRequestsPage);
     await fixture.whenStable();
 
-    expect(listMine).toHaveBeenCalledWith('u1');
-    expect(text(fixture)).toContain('Disponible próximamente');
+    expect(list).toHaveBeenCalled();
+    expect(text(fixture)).not.toContain('Disponible próximamente');
     expect(text(fixture)).toContain('PUCP → Miraflores');
   });
 });

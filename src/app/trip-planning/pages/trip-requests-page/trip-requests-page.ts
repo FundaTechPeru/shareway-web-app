@@ -4,8 +4,6 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatProgressBarModule} from '@angular/material/progress-bar';
 import {RouterLink} from '@angular/router';
-import {AuthService} from '../../../core/auth/auth.service';
-import {NoticeBanner} from '../../../shared/components/notice-banner/notice-banner';
 import {StatusChip} from '../../../shared/components/status-chip/status-chip';
 import {
   TRIP_REQUEST_STATUS_LABELS,
@@ -26,7 +24,6 @@ import {ButtonVariantDirective} from '../../../shared/components/button/button-v
     MatButtonModule,
     MatIconModule,
     MatProgressBarModule,
-    NoticeBanner,
     StatusChip,
     Card,
     EmptyState,
@@ -38,12 +35,10 @@ import {ButtonVariantDirective} from '../../../shared/components/button/button-v
 })
 export class TripRequestsPage implements OnInit {
   private readonly api = inject(TripPlanningApiService);
-  private readonly auth = inject(AuthService);
 
   protected readonly requests = signal<TripRequest[]>([]);
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
-  protected readonly canListByUser = this.api.canListByUser;
   protected readonly labels = TRIP_REQUEST_STATUS_LABELS;
   protected readonly tones = TRIP_REQUEST_STATUS_TONES;
 
@@ -52,13 +47,9 @@ export class TripRequestsPage implements OnInit {
   }
 
   protected load(): void {
-    const user = this.auth.currentUser();
-    if (!user) {
-      return;
-    }
     this.loading.set(true);
     this.loadFailed.set(false);
-    this.api.listMine(user.id).subscribe({
+    this.api.list().subscribe({
       next: requests => {
         this.requests.set(
           [...requests].sort((a, b) =>
