@@ -34,7 +34,13 @@ export class PassengerHomePage {
       link: '/passenger/trip-requests',
     },
     {
-      title: 'Métodos de pago',
+      title: 'Mis reservas',
+      description: 'Revisa tus asientos reservados y tu código de abordaje.',
+      icon: 'event_seat',
+      link: '/passenger/bookings',
+    },
+    {
+      title: 'Tarjetas',
       description: 'Registra o elimina tus tarjetas.',
       icon: 'credit_card',
       link: '/passenger/payment-methods',

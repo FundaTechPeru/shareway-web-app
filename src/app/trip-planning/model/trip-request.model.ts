@@ -4,8 +4,8 @@ export type TripRequestStatus = 'PENDING_MATCH' | 'PROPOSED' | 'CONFIRMED' | 'CA
 export type MatchProposalStatus = 'PROPOSED' | 'ACCEPTED' | 'EXPIRED' | 'REJECTED';
 
 /**
- * App model of a new trip request. The passenger is taken from the session by
- * TripPlanningApiService, so it is not part of this form model.
+ * POST /trip-requests (CreateTripRequest). The backend takes the passenger
+ * from the token, so there is no `passengerId`.
  */
 export interface NewTripRequest {
   originLabel: string;
@@ -24,7 +24,7 @@ export interface NewTripRequest {
   seatsRequested: number;
 }
 
-/** App model of a trip request (ids normalized to strings). */
+/** TripRequestResponse (ids are UUIDs). */
 export interface TripRequest {
   id: string;
   passengerId: string;
@@ -39,10 +39,20 @@ export interface TripRequest {
   createdAt: string;
 }
 
-/** App model of a match proposal (ids normalized to strings). */
+/**
+ * MatchProposalResponse. `groupId` is the id of the driver's published
+ * availability and is what fare and booking need.
+ */
 export interface MatchProposal {
   id: string;
+  groupId: string;
   driverId: string;
+  /** YYYY-MM-DD */
+  availableDate: string;
+  /** HH:mm */
+  startTime: string;
+  /** HH:mm */
+  endTime: string;
   estimatedFare: number;
   estimatedDurationMinutes: number;
   status: MatchProposalStatus;

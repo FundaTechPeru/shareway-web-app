@@ -6,6 +6,18 @@ This project is part of the final assignment for the *Fundamentos de Arquitectur
 
 > This repo is **not** the admin panel (`shareway-admin-web`) nor the mobile app (`shareway-mobile-app`).
 
+## Scope
+
+The web is for **self-service and planning**; everything that happens inside the car lives in the mobile app.
+
+| Client | Does |
+| --- | --- |
+| **Web (this repo)** | Passengers: schedule trips, see proposals, book with a card, my bookings (with the boarding PIN and QR), cards and payments. Drivers: onboarding (documents, vehicles), weekly schedule, published departures ("Mis salidas") with accept/reject of groups, read-only trips and earnings. Public pages: home (`/`) and emergency tracking (`/seguimiento/:token`). |
+| **Mobile app** | Real-time trip operation: book on the spot, board with QR or PIN, trip in progress, map and emergency alerts. |
+| **Admin web** | Internal management: driver verification, settlements, alerts. |
+
+The web can show a trip but never operates it (no boarding validation, start, finish or cancel).
+
 ## Stack
 
 - [Angular](https://angular.dev) 22 — standalone components, signals, new control flow, lazy-loaded features
@@ -13,6 +25,7 @@ This project is part of the final assignment for the *Fundamentos de Arquitectur
 - TypeScript (strict mode + strict templates)
 - [Vitest](https://vitest.dev) via the Angular CLI unit-test builder
 - [gts](https://github.com/google/gts) (Google TypeScript Style Guide: ESLint + Prettier)
+- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) for the boarding QR code
 
 The UI is in Spanish; code, routes and commits are in English.
 
@@ -28,6 +41,10 @@ npm start          # http://localhost:4200
 `npm start` runs the dev server with `proxy.conf.json`, which forwards every `/api` request to the API Gateway (`https://shareway-api-gateway.onrender.com`). This avoids CORS issues during local development.
 
 > The backend runs on Render's free tier: the first request after a period of inactivity may take a while (HTTP 503/504) while the services wake up.
+
+### Trying the public tracking page
+
+Until the backend publishes `GET /api/v1/public/tracking/{token}`, the development build answers these tokens with simulated data: `/seguimiento/demo-en-curso`, `/seguimiento/demo-alerta`, `/seguimiento/demo-finalizado` and `/seguimiento/demo-vencido`. Production always calls the backend.
 
 ### Scripts
 
@@ -55,14 +72,14 @@ All backend calls go through the **API Gateway**; microservices are never called
 ```
 src/
   app/
-    core/                # singletons: auth, HTTP interceptors, guards, layout (shell)
-    shared/              # style guide components (card, chip, banner, button, empty state)
+    core/                # singletons: auth, HTTP interceptors, guards, layout (shell, public home page)
+    shared/              # style guide components (card, chip, banner, button, empty state, QR, route)
     iam/                 # login and registration (/login, /register)
-    driver-management/   # driver profile, documents, vehicles, availability
-    trip-planning/       # trip requests and match proposals
-    booking/             # fares, bookings and cancellations
+    driver-management/   # driver profile, documents, vehicles, weekly schedule
+    trip-planning/       # trip requests, match proposals and driver departures (Mis salidas)
+    booking/             # fares, bookings (PIN and QR) and cancellations
     payments/            # payment methods, payments, driver earnings
-    trip-execution/      # trip view, boarding validation, start/finish
+    trip-execution/      # read-only driver trips and the public emergency tracking page
     app.routes.ts        # top-level routes (lazy-loads each bounded context)
   environments/          # apiBaseUrl per environment
   styles/                # style guide tokens, Material palettes and global helpers

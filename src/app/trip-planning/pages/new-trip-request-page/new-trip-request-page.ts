@@ -12,7 +12,6 @@ import {MatInputModule} from '@angular/material/input';
 import {MatProgressBarModule} from '@angular/material/progress-bar';
 import {MatSelectModule} from '@angular/material/select';
 import {Router} from '@angular/router';
-import {AuthService} from '../../../core/auth/auth.service';
 import {NotificationService} from '../../../core/notifications/notification.service';
 import {LIMA_PLACES, Place, findPlace} from '../../model/places';
 import {TripPlanningApiService} from '../../services/trip-planning-api.service';
@@ -75,7 +74,6 @@ export function tripRequestValidator(
 })
 export class NewTripRequestPage {
   private readonly api = inject(TripPlanningApiService);
-  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
 
@@ -101,8 +99,7 @@ export class NewTripRequestPage {
   );
 
   submit(): void {
-    const user = this.auth.currentUser();
-    if (this.form.invalid || this.saving() || !user) {
+    if (this.form.invalid || this.saving()) {
       this.form.markAllAsTouched();
       return;
     }
@@ -111,7 +108,7 @@ export class NewTripRequestPage {
     const destination = findPlace(v.destinationId) as Place;
     this.saving.set(true);
     this.api
-      .create(user.id, {
+      .create({
         originLabel: origin.label,
         destinationLabel: destination.label,
         operationZone: origin.operationZone,

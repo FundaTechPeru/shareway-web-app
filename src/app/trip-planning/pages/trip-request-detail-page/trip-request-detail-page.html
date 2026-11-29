@@ -59,11 +59,15 @@
               <mat-icon>directions_car</mat-icon>
             </span>
             <div class="sw-list-item__body">
-              <span class="fare">{{ proposal.estimatedFare | currency }}</span>
+              <span class="sw-list-item__title">
+                {{ proposal.availableDate | date: 'fullDate' }}
+              </span>
               <span class="sw-list-item__support">
                 <mat-icon class="inline-icon" aria-hidden="true">schedule</mat-icon>
-                Aprox. {{ proposal.estimatedDurationMinutes }} min
+                Sale entre {{ proposal.startTime }} y {{ proposal.endTime }} · aprox.
+                {{ proposal.estimatedDurationMinutes }} min
               </span>
+              <span class="fare">{{ proposal.estimatedFare | currency }}</span>
             </div>
             <app-status-chip
               [label]="proposalLabels[proposal.status]"
@@ -76,7 +80,7 @@
                 mat-flat-button
                 appButton
                 routerLink="/passenger/bookings/new"
-                [queryParams]="{requestId: id()}"
+                [queryParams]="{requestId: id(), groupId: proposal.groupId}"
               >
                 Reservar
               </a>

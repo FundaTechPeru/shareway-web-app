@@ -23,3 +23,13 @@ export const TRIP_PLANNING_ROUTES: Routes = [
       ),
   },
 ];
+
+/** Mounted under /driver/offers: the driver's published departures (US-21). */
+export const DRIVER_OFFERS_ROUTES: Routes = [
+  {
+    path: '',
+    title: 'Mis salidas · ShareWay',
+    loadComponent: () =>
+      import('./pages/driver-offers-page/driver-offers-page').then(m => m.DriverOffersPage),
+  },
+];

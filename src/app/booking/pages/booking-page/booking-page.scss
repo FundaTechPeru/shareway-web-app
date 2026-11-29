@@ -67,3 +67,30 @@
 .confirm-actions {
   margin-top: 12px;
 }
+
+.amount-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.boarding-codes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.pin-value {
+  font: 700 36px/44px 'Roboto Mono', monospace;
+  letter-spacing: 0.2em;
+  color: var(--sw-color-primary-dark);
+}

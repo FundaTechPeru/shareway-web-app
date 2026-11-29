@@ -1,18 +1,18 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {Router, provideRouter} from '@angular/router';
-import {of} from 'rxjs';
+import {provideRouter} from '@angular/router';
+import {of, throwError} from 'rxjs';
 import {provideAppLocale} from '../../../testing/locale';
-import {AuthService} from '../../core/auth/auth.service';
-import {NotificationService} from '../../core/notifications/notification.service';
+import {DriverAvailabilitiesApiService} from '../../trip-planning/services/driver-availabilities-api.service';
 import {Trip} from '../model/trip.model';
 import {TripExecutionApiService} from '../services/trip-execution-api.service';
-import {PIN_PATTERN, TripPage} from './trip-page/trip-page';
-import {TripsPage} from './trips-page/trips-page';
+import {TripPage} from './trip-page/trip-page';
+import {TripsPage, groupUpcoming, sortHistory} from './trips-page/trips-page';
 
 const baseTrip: Trip = {
   id: 't-1',
   groupId: 'g-1',
   driverId: 'driver-1',
+  vehicleId: 'v-1',
   status: 'SCHEDULED',
   rawStatus: 'PROGRAMADO',
   startedAt: null,
@@ -21,8 +21,8 @@ const baseTrip: Trip = {
     {
       bookingId: 'booking-a',
       passengerId: 'p-1',
-      boarded: false,
-      boardedAt: null,
+      boarded: true,
+      boardedAt: '2026-12-02T07:05:00-05:00',
       failedAttempts: 0,
       locked: false,
     },
@@ -35,33 +35,26 @@ const baseTrip: Trip = {
       locked: true,
     },
   ],
+  route: {
+    scheduledDeparture: '2026-12-02T07:10:00-05:00',
+    origin: 'Lince',
+    destination: 'San Isidro',
+    stops: [{label: 'Av. Arequipa 2450', lat: null, lng: null}],
+  },
 };
 
 const text = (f: ComponentFixture<unknown>) =>
   ((f.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
 
 describe('TripPage', () => {
-  let api: Record<string, ReturnType<typeof vi.fn>>;
-  let notifications: {success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn>};
+  let get: ReturnType<typeof vi.fn>;
 
-  async function render(trip: Trip = baseTrip, userId = 'driver-1') {
-    api = {
-      get: vi.fn(() => of(trip)),
-      validateBoarding: vi.fn(() =>
-        of({outcome: 'INVALID', rawResult: 'INVALIDO', failedAttempts: 1, remainingAttempts: 2}),
-      ),
-      start: vi.fn(() => of(undefined)),
-      finish: vi.fn(() => of(undefined)),
-      cancel: vi.fn(() => of(undefined)),
-    };
-    notifications = {success: vi.fn(), error: vi.fn()};
+  async function render() {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         provideAppLocale(),
-        {provide: TripExecutionApiService, useValue: api},
-        {provide: AuthService, useValue: {currentUser: () => ({id: userId})}},
-        {provide: NotificationService, useValue: notifications},
+        {provide: TripExecutionApiService, useValue: {get}},
       ],
     });
     const fixture = TestBed.createComponent(TripPage);
@@ -70,83 +63,112 @@ describe('TripPage', () => {
     return fixture;
   }
 
-  it('accepts PINs of 4 to 6 digits', () => {
-    expect(PIN_PATTERN.test('1234')).toBe(true);
-    expect(PIN_PATTERN.test('123456')).toBe(true);
-    expect(PIN_PATTERN.test('123')).toBe(false);
-    expect(PIN_PATTERN.test('12a4')).toBe(false);
+  beforeEach(() => {
+    get = vi.fn(() => of(baseTrip));
   });
 
-  it('shows the trip with boarding state', async () => {
+  it('shows the trip read only with the mobile app notice', async () => {
     const fixture = await render();
+    expect(get).toHaveBeenCalledWith('t-1');
+    expect(text(fixture)).toContain('El viaje se opera desde la app móvil de ShareWay');
+    expect(text(fixture)).toContain('Lince → San Isidro');
     expect(text(fixture)).toContain('Programado');
-    expect(text(fixture)).toContain('0 de 2 pasajeros');
-    expect(text(fixture)).toContain('Bloqueado por intentos fallidos');
-    expect(text(fixture)).toContain('Iniciar viaje');
+    expect(text(fixture)).toContain('Av. Arequipa 2450');
+    expect(text(fixture)).toContain('1 de 2 pasajeros');
+    expect(text(fixture)).toContain('Bloqueado');
   });
 
-  it('validates boarding with the PIN and reports remaining attempts', async () => {
+  it('has no trip operations', async () => {
     const fixture = await render();
-    const page = fixture.componentInstance;
-    page.pins.get('booking-a')!.setValue('1234');
-    page.validate(baseTrip.boardings[0]);
-
-    expect(api['validateBoarding']).toHaveBeenCalledWith('t-1', {
-      driverId: 'driver-1',
-      bookingId: 'booking-a',
-      code: '1234',
-      method: 'PIN',
-    });
-    expect(notifications.error).toHaveBeenCalledWith('PIN incorrecto. Te quedan 2 intento(s).');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('form')).toBeNull();
+    expect(el.querySelector('input')).toBeNull();
+    for (const action of ['Iniciar viaje', 'Finalizar viaje', 'Cancelar viaje', 'Validar']) {
+      expect(text(fixture)).not.toContain(action);
+    }
   });
 
-  it('does not send an invalid PIN', async () => {
+  it('shows an error state when the trip cannot be loaded', async () => {
+    get.mockReturnValue(throwError(() => new Error('404')));
     const fixture = await render();
-    fixture.componentInstance.pins.get('booking-a')!.setValue('12');
-    fixture.componentInstance.validate(baseTrip.boardings[0]);
-    expect(api['validateBoarding']).not.toHaveBeenCalled();
-  });
-
-  it('starts the trip as the current driver', async () => {
-    const fixture = await render();
-    fixture.componentInstance.start();
-    expect(api['start']).toHaveBeenCalledWith('t-1', 'driver-1');
-  });
-
-  it('finishes a trip in progress', async () => {
-    const running = await render({...baseTrip, status: 'IN_PROGRESS'});
-    expect(text(running)).toContain('Finalizar viaje');
-    running.componentInstance.finish();
-    expect(api['finish']).toHaveBeenCalledWith('t-1', 'driver-1');
-  });
-
-  it('requires a reason to cancel', async () => {
-    const fixture = await render();
-    const page = fixture.componentInstance;
-    page.cancel();
-    expect(api['cancel']).not.toHaveBeenCalled();
-    page.cancelReason.setValue('Vehículo averiado');
-    page.cancel();
-    expect(api['cancel']).toHaveBeenCalledWith('t-1', 'Vehículo averiado');
-  });
-
-  it('hides actions when the trip belongs to another driver', async () => {
-    const fixture = await render(baseTrip, 'someone-else');
-    expect(text(fixture)).toContain('no está asignado a tu cuenta');
-    expect(text(fixture)).not.toContain('Iniciar viaje');
+    expect(text(fixture)).toContain('No se pudo cargar el viaje.');
   });
 });
 
 describe('TripsPage', () => {
-  it('shows the coming-soon notice and opens a trip by code', async () => {
-    TestBed.configureTestingModule({providers: [provideRouter([])]});
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+  async function render(trips: Trip[], openOffers = 2) {
+    const availabilities = Array.from({length: openOffers}, (_, i) => ({
+      id: `a-${i}`,
+      status: 'OPEN',
+    }));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideAppLocale(),
+        {provide: TripExecutionApiService, useValue: {listMine: vi.fn(() => of(trips))}},
+        {
+          provide: DriverAvailabilitiesApiService,
+          useValue: {list: vi.fn(() => of([...availabilities, {id: 'x', status: 'ACCEPTED'}]))},
+        },
+      ],
+    });
     const fixture = TestBed.createComponent(TripsPage);
     await fixture.whenStable();
+    return fixture;
+  }
 
-    expect(text(fixture)).toContain('Disponible próximamente');
-    fixture.componentInstance.tripId.setValue(' t-1 ');
-    fixture.componentInstance.open();
-    expect(navigate).toHaveBeenCalledWith(['/driver/trips', 't-1']);
+  it('lists the upcoming trips as CON-09 cards and links to the detail', async () => {
+    const fixture = await render([baseTrip]);
+    expect(text(fixture)).toContain('Lince → San Isidro');
+    expect(text(fixture)).toContain('2 pasajeros');
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a[data-id="t-1"]');
+    expect(link?.getAttribute('href')).toBe('/t-1');
+    expect(text(fixture)).not.toContain('Abrir un viaje');
+  });
+
+  it('shows the empty agenda and the open departures', async () => {
+    const fixture = await render([]);
+    expect(text(fixture)).toContain('Tu agenda está vacía');
+    expect(text(fixture)).toContain('Tienes 2 salidas abiertas');
+    expect(text(fixture)).not.toContain('Disponible próximamente');
+  });
+
+  it('groups upcoming trips by week', () => {
+    const now = new Date(2026, 11, 2, 9, 0); // Wednesday
+    const at = (id: string, date: string | null): Trip => ({
+      ...baseTrip,
+      id,
+      route: {...baseTrip.route!, scheduledDeparture: date},
+    });
+    const groups = groupUpcoming(
+      [
+        at('later', '2026-12-20T07:00:00'),
+        at('next', '2026-12-08T07:00:00'),
+        at('friday', '2026-12-04T07:00:00'),
+        at('today', '2026-12-02T07:00:00'),
+        at('none', null),
+      ],
+      now,
+    );
+    expect(groups.map(g => [g.title, g.trips.map(t => t.id)])).toEqual([
+      ['Esta semana', ['today', 'friday']],
+      ['La próxima semana', ['next']],
+      ['Más adelante', ['later']],
+      ['Sin fecha programada', ['none']],
+    ]);
+  });
+
+  it('sorts the history latest first', () => {
+    const done = (id: string, finishedAt: string): Trip => ({
+      ...baseTrip,
+      id,
+      status: 'COMPLETED',
+      finishedAt,
+    });
+    const sorted = sortHistory([
+      done('old', '2026-11-01T08:00:00Z'),
+      done('new', '2026-11-20T08:00:00Z'),
+    ]);
+    expect(sorted.map(t => t.id)).toEqual(['new', 'old']);
   });
 });

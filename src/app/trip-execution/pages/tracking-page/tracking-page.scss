@@ -1,0 +1,58 @@
+// Public page modeled on EME-03: white top bar, centered content and a
+// small footer.
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--sw-color-background);
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px var(--sw-page-padding) 40px;
+}
+
+.status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plate {
+  font: 500 15px/22px 'Roboto Mono', monospace;
+  letter-spacing: 0.04em;
+}
+
+.call {
+  margin-top: 8px;
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+
+  h2 {
+    font: var(--sw-font-section-title);
+  }
+
+  p {
+    color: var(--sw-color-ink-2);
+  }
+}
+
+.footer {
+  padding: 24px var(--sw-page-padding);
+  font: var(--sw-font-support);
+  color: var(--sw-color-ink-3);
+  text-align: center;
+}

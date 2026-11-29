@@ -2,8 +2,8 @@ import {provideHttpClient} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {environment} from '../../../environments/environment';
-import {NewTripRequest} from '../model/trip-request.model';
-import {TripPlanningApiService, toBackendUserId} from './trip-planning-api.service';
+import {MatchProposal, NewTripRequest, TripRequest} from '../model/trip-request.model';
+import {TripPlanningApiService, hhmm} from './trip-planning-api.service';
 
 describe('TripPlanningApiService', () => {
   const url = `${environment.apiBaseUrl}/trip-requests`;
@@ -25,8 +25,8 @@ describe('TripPlanningApiService', () => {
   };
 
   const dto = {
-    id: 10,
-    passengerId: 7,
+    id: 'a1b2c3d4-0000-4000-8000-000000000010',
+    passengerId: 'a1b2c3d4-0000-4000-8000-000000000007',
     originLabel: 'Pueblo Libre',
     destinationLabel: 'UPC Monterrico',
     operationZone: 'PUEBLO_LIBRE',
@@ -36,6 +36,19 @@ describe('TripPlanningApiService', () => {
     seatsRequested: 1,
     status: 'PENDING_MATCH',
     createdAt: '2026-11-18T10:00:00Z',
+  };
+
+  const proposal = {
+    id: 'p-1',
+    groupId: 'g-1',
+    driverId: 'd-1',
+    availableDate: '2026-11-20',
+    startTime: '07:00:00',
+    endTime: '08:00:00',
+    estimatedFare: 8.5,
+    estimatedDurationMinutes: 25,
+    status: 'PROPOSED',
+    createdAt: '2026-11-18T10:05:00Z',
   };
 
   beforeEach(() => {
@@ -48,62 +61,51 @@ describe('TripPlanningApiService', () => {
 
   afterEach(() => http.verify());
 
-  it('keeps legacy numeric ids as numbers and UUIDs as strings', () => {
-    expect(toBackendUserId('7')).toBe(7);
-    expect(toBackendUserId('3f2a-uuid')).toBe('3f2a-uuid');
+  it('trims times to HH:mm', () => {
+    expect(hhmm('07:00:00')).toBe('07:00');
+    expect(hhmm('07:00')).toBe('07:00');
+    expect(hhmm(null)).toBe('');
   });
 
-  it('creates a request adding the passenger id and maps the response', () => {
-    let id = '';
-    service.create('7', newRequest).subscribe(r => (id = r.id));
+  it('creates a request without a passenger id', () => {
+    let created: TripRequest | undefined;
+    service.create(newRequest).subscribe(r => (created = r));
     const req = http.expectOne(url);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({...newRequest, passengerId: 7});
+    expect(req.request.body).toEqual(newRequest);
+    expect('passengerId' in req.request.body).toBe(false);
     req.flush(dto);
-    expect(id).toBe('10');
+    expect(created?.id).toBe(dto.id);
+    expect(created?.earliestDeparture).toBe('07:00');
   });
 
-  it('normalizes ids and times when listing', () => {
-    let first = {} as Record<string, unknown>;
-    service.list().subscribe(list => (first = {...list[0]}));
+  it('lists the passenger requests and finds one by id', () => {
+    let list: TripRequest[] = [];
+    service.list().subscribe(l => (list = l));
     http.expectOne(url).flush([dto]);
-    expect(first['id']).toBe('10');
-    expect(first['passengerId']).toBe('7');
-    expect(first['earliestDeparture']).toBe('07:00');
-  });
+    expect(list[0].passengerId).toBe(dto.passengerId);
+    expect(list[0].latestDeparture).toBe('07:30');
 
-  it('filters the list by passenger and finds one request', () => {
-    let mine: unknown[] = [];
-    service.listMine('7').subscribe(list => (mine = list));
-    http.expectOne(url).flush([dto, {...dto, id: 11, passengerId: 8}]);
-    expect(mine.length).toBe(1);
-
-    let found: unknown = undefined;
-    service.get('11').subscribe(r => (found = r));
+    let found: TripRequest | null | undefined;
+    service.get('missing').subscribe(r => (found = r));
     http.expectOne(url).flush([dto]);
     expect(found).toBeNull();
   });
 
-  it('requests and lists match proposals', () => {
-    const proposal = {
-      id: 1,
-      driverId: 3,
-      estimatedFare: 8.5,
-      estimatedDurationMinutes: 25,
-      status: 'PROPOSED',
-      createdAt: '2026-11-18T10:05:00Z',
-    };
-    let created: {driverId: string}[] = [];
-    service.requestProposals('10').subscribe(list => (created = list));
-    const post = http.expectOne(`${url}/10/match-proposals`);
+  it('requests and lists match proposals with their group and schedule', () => {
+    let created: MatchProposal[] = [];
+    service.requestProposals(dto.id).subscribe(list => (created = list));
+    const post = http.expectOne(`${url}/${dto.id}/match-proposals`);
     expect(post.request.method).toBe('POST');
-    post.flush(proposal);
-    expect(created[0].driverId).toBe('3');
+    post.flush([proposal]);
+    expect(created[0].groupId).toBe('g-1');
+    expect(created[0].startTime).toBe('07:00');
+    expect(created[0].endTime).toBe('08:00');
 
-    let listed: unknown[] = [];
-    service.listProposals('10').subscribe(list => (listed = list));
+    let listed: MatchProposal[] = [];
+    service.listProposals(dto.id).subscribe(list => (listed = list));
     http
-      .expectOne(r => r.method === 'GET' && r.url === `${url}/10/match-proposals`)
+      .expectOne(r => r.method === 'GET' && r.url === `${url}/${dto.id}/match-proposals`)
       .flush([proposal]);
     expect(listed.length).toBe(1);
   });

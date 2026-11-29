@@ -1,9 +1,15 @@
 import {Routes} from '@angular/router';
-import {authGuard, roleGuard} from './core/guards/auth.guards';
+import {authGuard, guestGuard, roleGuard} from './core/guards/auth.guards';
 
-/** `/` shows the login (public landing); guestGuard sends users to their home. */
+/** `/` is the public landing page; guestGuard sends logged-in users to their home. */
 export const routes: Routes = [
-  {path: '', pathMatch: 'full', redirectTo: 'login'},
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'ShareWay · Viajes compartidos programados',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./core/layout/landing/landing-page').then(m => m.LandingPage),
+  },
   {
     path: '',
     loadChildren: () => import('./iam/iam.routes').then(m => m.IAM_ROUTES),
@@ -53,6 +59,11 @@ export const routes: Routes = [
           import('./payments/payments.routes').then(m => m.DRIVER_EARNINGS_ROUTES),
       },
       {
+        path: 'offers',
+        loadChildren: () =>
+          import('./trip-planning/trip-planning.routes').then(m => m.DRIVER_OFFERS_ROUTES),
+      },
+      {
         path: 'trips',
         loadChildren: () =>
           import('./trip-execution/trip-execution.routes').then(m => m.TRIP_EXECUTION_ROUTES),
@@ -66,5 +77,10 @@ export const routes: Routes = [
       },
     ],
   },
-  {path: '**', redirectTo: 'login'},
+  {
+    path: 'seguimiento',
+    loadChildren: () =>
+      import('./trip-execution/trip-execution.routes').then(m => m.TRACKING_ROUTES),
+  },
+  {path: '**', redirectTo: ''},
 ];

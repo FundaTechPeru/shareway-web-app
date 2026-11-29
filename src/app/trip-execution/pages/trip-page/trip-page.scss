@@ -1,33 +1,11 @@
-.boarded,
-.boarding-row {
+.route {
   display: flex;
   align-items: center;
   gap: 16px;
 }
 
-.cancel {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-  border-radius: var(--sw-radius-sm);
-  background: var(--sw-color-error-soft);
-}
-
-.pin-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-
-  .sw-field {
-    flex: 1;
-    min-width: 160px;
-  }
-}
-
-@media (max-width: 599.98px) {
-  .pin-form button {
-    width: 100%;
-  }
+.route-title {
+  font: var(--sw-font-section-title);
+  font-size: 22px;
+  line-height: 28px;
 }
