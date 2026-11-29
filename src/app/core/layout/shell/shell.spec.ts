@@ -54,18 +54,31 @@ describe('Shell', () => {
     expect(text(fixture)).toContain('ana@b.pe');
   });
 
-  it('shows the passenger menu', async () => {
+  /** Labels of the side menu links, in order. */
+  const menu = (f: ComponentFixture<Shell>) =>
+    Array.from((f.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('a[href]'))
+      .filter(a =>
+        a.getAttribute('href')?.startsWith(`/${role() === 'DRIVER' ? 'driver' : 'passenger'}/`),
+      )
+      .map(a => a.textContent?.replace(/\s+/g, ' ').trim() ?? '');
+
+  it('shows the passenger menu in the suggested order', async () => {
     const fixture = await create();
-    expect(text(fixture)).toContain('Métodos de pago');
-    expect(text(fixture)).not.toContain('Documentos');
+    const labels = menu(fixture).join(' | ');
+    expect(labels).toMatch(
+      /Inicio.*Programar viaje.*Mis solicitudes.*Mis reservas.*Tarjetas.*Mis pagos/,
+    );
+    expect(labels).not.toContain('Documentos');
   });
 
-  it('shows the driver menu', async () => {
+  it('shows the driver menu in the suggested order', async () => {
     role.set('DRIVER');
     const fixture = await create();
-    expect(text(fixture)).toContain('Documentos');
-    expect(text(fixture)).toContain('Ganancias');
-    expect(text(fixture)).not.toContain('Métodos de pago');
+    const labels = menu(fixture).join(' | ');
+    expect(labels).toMatch(
+      /Inicio.*Mis salidas.*Mis viajes.*Horario habitual.*Documentos.*Vehículos.*Ganancias/,
+    );
+    expect(labels).not.toContain('Tarjetas');
   });
 
   it('logs out from the toolbar', async () => {
