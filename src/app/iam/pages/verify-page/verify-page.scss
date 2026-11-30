@@ -1,0 +1,52 @@
+// /verify: extends the login card (auth-page.scss) with the code field.
+.verify-icon {
+  margin-bottom: 8px;
+}
+
+.masked-email {
+  color: var(--sw-color-ink);
+  overflow-wrap: anywhere;
+}
+
+.code-field {
+  width: 100%;
+}
+
+.code-input {
+  font: 700 28px/36px Roboto, sans-serif;
+  letter-spacing: 0.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+
+  &::placeholder {
+    color: var(--sw-color-border-strong);
+  }
+}
+
+.code-hint,
+.code-error {
+  margin: 4px 0 0;
+  font: var(--sw-font-support);
+}
+
+.code-hint {
+  color: var(--sw-color-ink-3);
+}
+
+.code-error {
+  color: var(--sw-color-error);
+}
+
+.resend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--sw-color-ink-2);
+}
+
+.resend-button {
+  font-variant-numeric: tabular-nums;
+}

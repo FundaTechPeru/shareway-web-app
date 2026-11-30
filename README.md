@@ -18,6 +18,8 @@ The web is for **self-service and planning**; everything that happens inside the
 
 The web can show a trip but never operates it (no boarding validation, start, finish or cancel).
 
+**Sign-in.** New accounts confirm their email with a 6-digit code, and each login asks for a new code (two-step verification) when the backend has `TWO_FACTOR_ENABLED`. Both steps happen on `/verify`. If the backend returns a token directly (2FA off) or an older backend does not send a code, the web logs in as before.
+
 ## Stack
 
 - [Angular](https://angular.dev) 22 — standalone components, signals, new control flow, lazy-loaded features
@@ -74,7 +76,7 @@ src/
   app/
     core/                # singletons: auth, HTTP interceptors, guards, layout (shell, public home page)
     shared/              # style guide components (card, chip, banner, button, empty state, QR, route)
-    iam/                 # login and registration (/login, /register)
+    iam/                 # login, registration and email code (/login, /register, /verify)
     driver-management/   # driver profile, documents, vehicles, weekly schedule
     trip-planning/       # trip requests, match proposals and driver departures (Mis salidas)
     booking/             # fares, bookings (PIN and QR) and cancellations

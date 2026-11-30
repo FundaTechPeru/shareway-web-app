@@ -9,6 +9,7 @@ import {catchError, throwError} from 'rxjs';
 import {AuthService} from '../auth/auth.service';
 import {NotificationService} from '../notifications/notification.service';
 import {PUBLIC_REQUEST} from './auth.interceptor';
+import {HANDLED_ERROR_CODES, codeMessage, errorCode} from './error-codes';
 
 /**
  * Lets a caller handle some HTTP statuses itself (for example a 404 that just
@@ -49,19 +50,35 @@ export function errorMessage(error: HttpErrorResponse): string {
     return SERVICE_STARTING_MESSAGE;
   }
   return (
+    codeMessage(errorCode(error)) ??
     backendMessage(error) ??
     FALLBACK_MESSAGES[error.status] ??
     'Ocurrió un error inesperado. Intenta nuevamente.'
   );
 }
 
+/**
+ * Public auth endpoints: a 401 there means wrong credentials or a wrong
+ * code, never an expired session.
+ */
+const AUTH_ENDPOINTS = /\/auth\/(login|register|email\/verify|2fa\/verify|challenges\/resend)$/;
+
 function isAuthRequest(req: HttpRequest<unknown>): boolean {
-  return /\/auth\/(login|register)$/.test(req.url);
+  return AUTH_ENDPOINTS.test(req.url);
+}
+
+function isHandled(req: HttpRequest<unknown>, error: HttpErrorResponse): boolean {
+  const code = errorCode(error);
+  return (
+    req.context.get(SILENT_STATUSES).includes(error.status) ||
+    (code !== null && req.context.get(HANDLED_ERROR_CODES).includes(code))
+  );
 }
 
 /**
- * Shows backend errors in a snackbar. A 401 outside of login/register means
- * the session is no longer valid: it logs out and goes to /login.
+ * Shows backend errors in a snackbar. A 401 outside of the public auth
+ * endpoints means the session is no longer valid: it logs out and goes to
+ * /login.
  */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
@@ -74,7 +91,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       }
       if (error.status === 401 && !isAuthRequest(req) && !req.context.get(PUBLIC_REQUEST)) {
         auth.logout({message: SESSION_EXPIRED_MESSAGE});
-      } else if (!req.context.get(SILENT_STATUSES).includes(error.status)) {
+      } else if (!isHandled(req, error)) {
         notifications.error(errorMessage(error));
       }
       return throwError(() => error);
