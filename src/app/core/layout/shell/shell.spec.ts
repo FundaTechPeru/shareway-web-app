@@ -66,7 +66,7 @@ describe('Shell', () => {
     const fixture = await create();
     const labels = menu(fixture).join(' | ');
     expect(labels).toMatch(
-      /Inicio.*Programar viaje.*Mis solicitudes.*Mis reservas.*Tarjetas.*Mis pagos/,
+      /Inicio.*Programar viaje.*Mis solicitudes.*Mis reservas.*Tarjetas.*Mis pagos.*Mi cuenta/,
     );
     expect(labels).not.toContain('Documentos');
   });
@@ -76,7 +76,7 @@ describe('Shell', () => {
     const fixture = await create();
     const labels = menu(fixture).join(' | ');
     expect(labels).toMatch(
-      /Inicio.*Mis salidas.*Mis viajes.*Horario habitual.*Documentos.*Vehículos.*Ganancias/,
+      /Inicio.*Mis salidas.*Mis viajes.*Horario habitual.*Documentos.*Vehículos.*Ganancias.*Mi cuenta/,
     );
     expect(labels).not.toContain('Tarjetas');
   });

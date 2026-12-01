@@ -1,0 +1,9 @@
+// US-36: personal data, password and the danger zone, one card each.
+.danger-zone {
+  border-color: var(--sw-color-error-soft);
+}
+
+.danger-text {
+  margin: 0;
+  color: var(--sw-color-ink-2);
+}

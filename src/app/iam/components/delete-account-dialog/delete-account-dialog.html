@@ -1,0 +1,52 @@
+@if (deleting()) {
+  <mat-progress-bar mode="indeterminate" class="progress" />
+}
+<div class="head">
+  <span class="sw-icon-bubble sw-icon-bubble--error" aria-hidden="true">
+    <mat-icon>warning</mat-icon>
+  </span>
+  <h2 mat-dialog-title>¿Eliminar tu cuenta?</h2>
+</div>
+
+<form [formGroup]="form" (ngSubmit)="confirm()" novalidate>
+  <mat-dialog-content class="content">
+    <p>
+      Se borrarán tus datos personales y cerrarás tu sesión. Esta acción no se puede deshacer.
+    </p>
+    <div class="sw-field">
+      <label class="sw-field__label" for="delete-password">Confirma con tu contraseña</label>
+      <mat-form-field appearance="outline">
+        <mat-icon matPrefix aria-hidden="true">lock</mat-icon>
+        <input
+          matInput
+          id="delete-password"
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          (input)="errorText.set(null)"
+        />
+        @if (form.controls.password.invalid) {
+          <mat-error>Ingresa tu contraseña.</mat-error>
+        }
+      </mat-form-field>
+    </div>
+    @if (errorText(); as message) {
+      <p class="sw-form-error" role="alert">{{ message }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions class="sw-actions sw-actions--stack">
+    <button
+      mat-stroked-button
+      appButton="secondary"
+      type="button"
+      [mat-dialog-close]="false"
+      [disabled]="deleting()"
+    >
+      Cancelar
+    </button>
+    <button mat-flat-button appButton="danger" type="submit" [disabled]="deleting()">
+      Eliminar mi cuenta
+    </button>
+  </mat-dialog-actions>
+</form>
