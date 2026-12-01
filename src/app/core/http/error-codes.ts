@@ -1,6 +1,6 @@
 import {HttpContextToken, HttpErrorResponse} from '@angular/common/http';
 
-/** `code` values sent by Driver Management in the verification flow. */
+/** `code` values sent by Driver Management (verification flow and account). */
 export type AuthErrorCode =
   | 'INVALID_CODE'
   | 'CODE_EXPIRED'
@@ -9,7 +9,10 @@ export type AuthErrorCode =
   | 'RESEND_COOLDOWN'
   | 'RESEND_LIMIT_REACHED'
   | 'EMAIL_DELIVERY_FAILED'
-  | 'EMAIL_NOT_VERIFIED';
+  | 'EMAIL_NOT_VERIFIED'
+  | 'INVALID_CURRENT_PASSWORD'
+  | 'PASSWORD_UNCHANGED'
+  | 'ADMIN_ACCOUNT';
 
 /** Spanish text for each known error code; it wins over the backend message. */
 export const ERROR_CODE_MESSAGES: Record<AuthErrorCode, string> = {
@@ -21,6 +24,9 @@ export const ERROR_CODE_MESSAGES: Record<AuthErrorCode, string> = {
   RESEND_LIMIT_REACHED: 'Ya no puedes pedir más códigos. Vuelve a iniciar sesión.',
   EMAIL_DELIVERY_FAILED: 'No pudimos enviar el correo. Intenta más tarde.',
   EMAIL_NOT_VERIFIED: 'Confirma tu correo para ingresar.',
+  INVALID_CURRENT_PASSWORD: 'La contraseña actual no es correcta.',
+  PASSWORD_UNCHANGED: 'La nueva contraseña debe ser distinta de la actual.',
+  ADMIN_ACCOUNT: 'Esta cuenta no se puede eliminar desde aquí.',
 };
 
 /**
