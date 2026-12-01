@@ -68,6 +68,13 @@ Decisions taken along the way are in [DECISIONS.md](DECISIONS.md).
 - Flows blocked by the backend show the full UI with a "Disponible
   próximamente" notice and a `// TODO(backend): ...` comment.
 
+### Phase 8 — account page (`feature/us-36-account-page`, US-36)
+
+- "Mi cuenta" for passengers and drivers: edit name and phone, change the
+  password and delete the account with a confirmation dialog.
+- 422 errors for a wrong or unchanged password are shown on the form and
+  never close the session.
+
 ## Commits
 
 All commits reachable from `develop` at the time of writing (the commit that
@@ -143,6 +150,7 @@ The UI and the `*ApiService` for these flows are complete; the app shows a
 | 4 | An endpoint that returns the `groupId` | `/passenger/bookings/new` cannot estimate the fare or book; it shows "Disponible próximamente". |
 | 5 | `GET /bookings/me`, driver "my trips", and `/trip-requests` filtered by user | No "my bookings" list; `/driver/trips` lets the driver open a trip by code; the trip requests list is filtered on the client and shows a notice. |
 | 6 | Authentication in Trip Execution | The driver id travels in the body; the trip page only hides actions on the client if the trip belongs to another driver. |
+| 7 | `PATCH /users/me`, `PUT /users/me/password` and `POST /users/me/deletion` in Driver Management (US-36) | "Mi cuenta" shows the profile; saving, changing the password or deleting shows "Esta opción todavía no está disponible" until they are deployed. |
 
 Also: the OpenAPI specs of Driver Management, Trip Planning, Booking and Trip
 Execution were unreachable (502/503) while working, so their DTOs follow
