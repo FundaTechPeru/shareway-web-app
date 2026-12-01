@@ -68,6 +68,15 @@ Decisions taken along the way are in [DECISIONS.md](DECISIONS.md).
 - Flows blocked by the backend show the full UI with a "Disponible
   próximamente" notice and a `// TODO(backend): ...` comment.
 
+### Phase 8 — account page (`feature/us-36-account-page`, US-36)
+
+- "Mi cuenta" for passengers and drivers: edit name and phone, change the
+  password and delete the account with a confirmation dialog.
+- 422 errors for a wrong or unchanged password are shown on the form and
+  never close the session.
+- The account endpoints are deployed in Driver Management; a 404 falls back
+  to "Esta opción todavía no está disponible".
+
 ## Commits
 
 All commits reachable from `develop` at the time of writing (the commit that

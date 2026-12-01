@@ -81,3 +81,20 @@ export interface UserResponse {
   driverStatus: DriverStatus | null;
   createdAt: string;
 }
+
+/** PATCH /users/me: at least one field. The email cannot be changed. */
+export interface UpdateProfileRequest {
+  fullName?: string;
+  phone?: string;
+}
+
+/** PUT /users/me/password (204). */
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+/** POST /users/me/deletion (204). */
+export interface DeleteAccountRequest {
+  password: string;
+}

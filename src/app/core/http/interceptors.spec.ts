@@ -161,6 +161,33 @@ describe('HTTP interceptors', () => {
       );
     });
 
+    it.each([
+      ['INVALID_CURRENT_PASSWORD', 'La contraseña actual no es correcta.'],
+      ['PASSWORD_UNCHANGED', 'La nueva contraseña debe ser distinta de la actual.'],
+    ])('keeps the session on a 422 %s and shows its message', (code, message) => {
+      let caught = false;
+      http.put(`${api}/users/me/password`, {}).subscribe({error: () => (caught = true)});
+      controller
+        .expectOne(`${api}/users/me/password`)
+        .flush({status: 422, code, message: 'Unprocessable'}, {status: 422, statusText: 'Error'});
+      expect(caught).toBe(true);
+      expect(auth.logout).not.toHaveBeenCalled();
+      expect(notifications.error).toHaveBeenCalledWith(message);
+    });
+
+    it('keeps the session on a 401 caused by a wrong current password', () => {
+      failWith(`${api}/users/me/deletion`, 401, {code: 'INVALID_CURRENT_PASSWORD'});
+      expect(auth.logout).not.toHaveBeenCalled();
+      expect(notifications.error).toHaveBeenCalledWith('La contraseña actual no es correcta.');
+    });
+
+    it('shows the ADMIN_ACCOUNT message on 403', () => {
+      failWith(`${api}/users/me/deletion`, 403, {code: 'ADMIN_ACCOUNT'});
+      expect(notifications.error).toHaveBeenCalledWith(
+        'Esta cuenta no se puede eliminar desde aquí.',
+      );
+    });
+
     it('stays silent for statuses the caller handles', () => {
       const context = new HttpContext().set(SILENT_STATUSES, [404]);
       failWith(`${api}/drivers/me/availability`, 404, null, context);

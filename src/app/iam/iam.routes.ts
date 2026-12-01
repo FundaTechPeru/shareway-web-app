@@ -23,3 +23,12 @@ export const IAM_ROUTES: Routes = [
     loadComponent: () => import('./pages/verify-page/verify-page').then(m => m.VerifyPage),
   },
 ];
+
+/** Mounted under /passenger and /driver: "Mi cuenta" (US-36). */
+export const ACCOUNT_ROUTES: Routes = [
+  {
+    path: '',
+    title: 'Mi cuenta · ShareWay',
+    loadComponent: () => import('./pages/account-page/account-page').then(m => m.AccountPage),
+  },
+];

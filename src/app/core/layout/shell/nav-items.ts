@@ -18,6 +18,7 @@ export const NAV_ITEMS: Partial<Record<Role, readonly NavItem[]>> = {
     {label: 'Tarjetas', icon: 'credit_card', link: '/passenger/payment-methods'},
     {label: 'Mis pagos', icon: 'payments', link: '/passenger/payments'},
     {label: 'Quiero ser conductor', icon: 'directions_car', link: '/passenger/become-driver'},
+    {label: 'Mi cuenta', icon: 'manage_accounts', link: '/passenger/account'},
   ],
   DRIVER: [
     {label: 'Inicio', icon: 'home', link: '/driver/home'},
@@ -27,6 +28,7 @@ export const NAV_ITEMS: Partial<Record<Role, readonly NavItem[]>> = {
     {label: 'Documentos', icon: 'description', link: '/driver/documents'},
     {label: 'Vehículos', icon: 'directions_car', link: '/driver/vehicles'},
     {label: 'Ganancias', icon: 'payments', link: '/driver/earnings'},
+    {label: 'Mi cuenta', icon: 'manage_accounts', link: '/driver/account'},
   ],
 };
 
