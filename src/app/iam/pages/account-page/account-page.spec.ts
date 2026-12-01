@@ -141,8 +141,8 @@ describe('AccountPage', () => {
     expect(text()).toContain('De 9 a 15 dígitos');
   });
 
-  it('reports that the account actions are not available yet', async () => {
-    api.updateMe.mockReturnValue(httpError(405));
+  it('falls back to the not-available message on a 404', async () => {
+    api.updateMe.mockReturnValue(httpError(404));
     await create();
     type('account-name', 'Ana María');
     await submit(0);
