@@ -1,0 +1,189 @@
+<section class="sw-page sw-page--form">
+  <header class="sw-page-header">
+    <div class="sw-page-header__text">
+      <h1 class="sw-page-title">Mi cuenta</h1>
+      <p class="sw-page-subtitle">Administra tus datos, tu contraseña y tu cuenta.</p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  } @else if (loadFailed()) {
+    <app-card>
+      <app-empty-state
+        tone="error"
+        icon="wifi_off"
+        heading="No se pudieron cargar tus datos."
+        message="Revisa tu conexión y vuelve a intentarlo."
+      >
+        <button mat-flat-button appButton emptyActions type="button" (click)="load()">
+          Reintentar
+        </button>
+      </app-empty-state>
+    </app-card>
+  } @else {
+    <app-card heading="Datos personales" subheading="Así te verán conductores y pasajeros.">
+      @if (savingProfile()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
+      <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate class="sw-form">
+        <div class="sw-field">
+          <label class="sw-field__label" for="account-name">Nombre completo</label>
+          <mat-form-field appearance="outline">
+            <mat-icon matPrefix aria-hidden="true">person</mat-icon>
+            <input
+              matInput
+              id="account-name"
+              formControlName="fullName"
+              maxlength="100"
+              autocomplete="name"
+            />
+            @if (profileForm.controls.fullName.hasError('maxlength')) {
+              <mat-error>Máximo 100 caracteres.</mat-error>
+            } @else if (profileForm.controls.fullName.invalid) {
+              <mat-error>Ingresa tu nombre.</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="sw-field">
+          <label class="sw-field__label" for="account-phone">Celular</label>
+          <mat-form-field appearance="outline">
+            <mat-icon matPrefix aria-hidden="true">call</mat-icon>
+            <input
+              matInput
+              id="account-phone"
+              type="tel"
+              formControlName="phone"
+              autocomplete="tel"
+            />
+            @if (profileForm.controls.phone.hasError('required')) {
+              <mat-error>Ingresa tu celular.</mat-error>
+            } @else if (profileForm.controls.phone.hasError('pattern')) {
+              <mat-error>De 9 a 15 dígitos, opcionalmente con "+" al inicio.</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="sw-field">
+          <label class="sw-field__label" for="account-email">Correo</label>
+          <mat-form-field appearance="outline">
+            <mat-icon matPrefix aria-hidden="true">mail</mat-icon>
+            <input matInput id="account-email" type="email" [value]="profile()?.email" readonly />
+            <mat-icon matSuffix aria-hidden="true">lock</mat-icon>
+            <mat-hint>El correo no se puede cambiar.</mat-hint>
+          </mat-form-field>
+        </div>
+
+        <div class="sw-actions sw-actions--stack">
+          @if (profileForm.dirty) {
+            <button
+              mat-stroked-button
+              appButton="secondary"
+              type="button"
+              (click)="discardProfileChanges()"
+            >
+              Descartar
+            </button>
+          }
+          <button
+            mat-flat-button
+            appButton
+            type="submit"
+            [disabled]="savingProfile() || profileForm.pristine"
+          >
+            Guardar cambios
+          </button>
+        </div>
+      </form>
+    </app-card>
+
+    <app-card heading="Cambiar contraseña" subheading="Te avisaremos por correo cuando cambie.">
+      @if (savingPassword()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
+      <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate class="sw-form">
+        <div class="sw-field">
+          <label class="sw-field__label" for="current-password">Contraseña actual</label>
+          <mat-form-field appearance="outline">
+            <mat-icon matPrefix aria-hidden="true">lock</mat-icon>
+            <input
+              matInput
+              id="current-password"
+              type="password"
+              formControlName="currentPassword"
+              autocomplete="current-password"
+            />
+            @if (passwordForm.controls.currentPassword.hasError('incorrect')) {
+              <mat-error>La contraseña actual no es correcta.</mat-error>
+            } @else if (passwordForm.controls.currentPassword.invalid) {
+              <mat-error>Ingresa tu contraseña actual.</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="sw-field">
+          <label class="sw-field__label" for="new-password">Nueva contraseña</label>
+          <mat-form-field appearance="outline">
+            <mat-icon matPrefix aria-hidden="true">lock_reset</mat-icon>
+            <input
+              matInput
+              id="new-password"
+              type="password"
+              formControlName="newPassword"
+              autocomplete="new-password"
+            />
+            <mat-hint>De 8 a 72 caracteres, con al menos una letra y un número.</mat-hint>
+            @if (passwordForm.controls.newPassword.hasError('unchanged')) {
+              <mat-error>La nueva contraseña debe ser distinta de la actual.</mat-error>
+            } @else if (passwordForm.controls.newPassword.hasError('required')) {
+              <mat-error>Ingresa la nueva contraseña.</mat-error>
+            } @else if (passwordForm.controls.newPassword.hasError('pattern')) {
+              <mat-error>De 8 a 72 caracteres, con al menos una letra y un número.</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="sw-field">
+          <label class="sw-field__label" for="confirm-password">Confirmar nueva contraseña</label>
+          <mat-form-field appearance="outline">
+            <mat-icon matPrefix aria-hidden="true">lock_reset</mat-icon>
+            <input
+              matInput
+              id="confirm-password"
+              type="password"
+              formControlName="confirmPassword"
+              autocomplete="new-password"
+            />
+            @if (passwordForm.controls.confirmPassword.invalid) {
+              <mat-error>Repite la nueva contraseña.</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        @if (passwordForm.hasError('mismatch') && passwordForm.controls.confirmPassword.touched) {
+          <p class="sw-form-error" role="alert">Las contraseñas no coinciden.</p>
+        }
+
+        <div class="sw-actions sw-actions--stack">
+          <button mat-flat-button appButton type="submit" [disabled]="savingPassword()">
+            Cambiar contraseña
+          </button>
+        </div>
+      </form>
+    </app-card>
+
+    <app-card class="danger-zone" heading="Eliminar mi cuenta">
+      <p class="danger-text">
+        Se borrarán tus datos personales y no podrás volver a ingresar con esta cuenta. Podrás
+        registrarte de nuevo con el mismo correo.
+      </p>
+      <div class="sw-actions sw-actions--stack" cardActions>
+        <button mat-stroked-button appButton="danger" type="button" (click)="openDeleteDialog()">
+          <mat-icon>delete_forever</mat-icon>
+          Eliminar mi cuenta
+        </button>
+      </div>
+    </app-card>
+  }
+</section>

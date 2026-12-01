@@ -1,7 +1,7 @@
 import {BreakpointObserver, Breakpoints} from '@angular/cdk/layout';
 import {Location} from '@angular/common';
 import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
-import {toSignal} from '@angular/core/rxjs-interop';
+import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatSidenavModule} from '@angular/material/sidenav';
@@ -14,10 +14,10 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
-import {catchError, filter, map, of} from 'rxjs';
-import {UsersApiService} from '../../../iam/services/users-api.service';
+import {filter, map} from 'rxjs';
 import {BrandLogo} from '../../../shared/components/brand-logo/brand-logo';
 import {AuthService} from '../../auth/auth.service';
+import {CurrentProfile} from '../../auth/current-profile';
 import {NAV_ITEMS, ROLE_LABELS} from './nav-items';
 
 const TITLE_SUFFIX = ' · ShareWay';
@@ -56,12 +56,8 @@ export class Shell {
     {initialValue: true},
   );
 
-  protected readonly profile = toSignal(
-    inject(UsersApiService)
-      .getMe()
-      .pipe(catchError(() => of(null))),
-    {initialValue: null},
-  );
+  private readonly currentProfile = inject(CurrentProfile);
+  protected readonly profile = this.currentProfile.profile;
 
   private readonly currentUrl = toSignal(
     this.router.events.pipe(
@@ -73,6 +69,15 @@ export class Shell {
     ),
     {initialValue: this.router.url},
   );
+
+  constructor() {
+    // A new shell means a new session: never show the previous user's name.
+    this.currentProfile.clear();
+    this.currentProfile
+      .load()
+      .pipe(takeUntilDestroyed())
+      .subscribe({error: () => undefined});
+  }
 
   protected readonly displayName = computed(
     () => this.profile()?.fullName || this.auth.currentUser()?.email || '',

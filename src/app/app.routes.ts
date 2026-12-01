@@ -41,6 +41,10 @@ export const routes: Routes = [
           import('./driver-management/driver-management.routes').then(m => m.BECOME_DRIVER_ROUTES),
       },
       {
+        path: 'account',
+        loadChildren: () => import('./iam/iam.routes').then(m => m.ACCOUNT_ROUTES),
+      },
+      {
         path: '',
         loadChildren: () =>
           import('./payments/payments.routes').then(m => m.PASSENGER_PAYMENTS_ROUTES),
@@ -67,6 +71,10 @@ export const routes: Routes = [
         path: 'trips',
         loadChildren: () =>
           import('./trip-execution/trip-execution.routes').then(m => m.TRIP_EXECUTION_ROUTES),
+      },
+      {
+        path: 'account',
+        loadChildren: () => import('./iam/iam.routes').then(m => m.ACCOUNT_ROUTES),
       },
       {
         path: '',

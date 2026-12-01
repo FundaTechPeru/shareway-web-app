@@ -27,6 +27,7 @@ const FALLBACK_MESSAGES: Record<number, string> = {
   403: 'No tienes permiso para realizar esta acción.',
   404: 'No se encontró el recurso solicitado.',
   409: 'La operación entra en conflicto con datos existentes.',
+  422: 'No se pudo completar la operación. Revisa los datos.',
 };
 
 /** Gateway statuses that mean a Render service is down or waking up. */
@@ -67,6 +68,21 @@ function isAuthRequest(req: HttpRequest<unknown>): boolean {
   return AUTH_ENDPOINTS.test(req.url);
 }
 
+/**
+ * A wrong password is never an expired session. The backend answers 422
+ * (which never logs out); this also covers a 401 sent by mistake.
+ */
+const WRONG_PASSWORD_CODES: readonly string[] = ['INVALID_CURRENT_PASSWORD'];
+
+function endsSession(req: HttpRequest<unknown>, error: HttpErrorResponse): boolean {
+  return (
+    error.status === 401 &&
+    !isAuthRequest(req) &&
+    !req.context.get(PUBLIC_REQUEST) &&
+    !WRONG_PASSWORD_CODES.includes(errorCode(error) ?? '')
+  );
+}
+
 function isHandled(req: HttpRequest<unknown>, error: HttpErrorResponse): boolean {
   const code = errorCode(error);
   return (
@@ -78,7 +94,8 @@ function isHandled(req: HttpRequest<unknown>, error: HttpErrorResponse): boolean
 /**
  * Shows backend errors in a snackbar. A 401 outside of the public auth
  * endpoints means the session is no longer valid: it logs out and goes to
- * /login.
+ * /login. Other statuses, such as the 422 of a wrong current password,
+ * keep the session.
  */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
@@ -89,7 +106,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       if (!(error instanceof HttpErrorResponse)) {
         return throwError(() => error);
       }
-      if (error.status === 401 && !isAuthRequest(req) && !req.context.get(PUBLIC_REQUEST)) {
+      if (endsSession(req, error)) {
         auth.logout({message: SESSION_EXPIRED_MESSAGE});
       } else if (!isHandled(req, error)) {
         notifications.error(errorMessage(error));

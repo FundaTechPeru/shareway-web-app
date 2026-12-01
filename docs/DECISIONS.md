@@ -326,3 +326,33 @@ Only the look changed: logic, services and routes stay the same.
 - **Bundle budget.** The verification logic in `AuthService` is part of the
   initial bundle (504.89 kB, budget warning at 500 kB). The budget was left
   as is; it is a warning, not an error.
+
+## Phase 8 — account page (`feature/us-36-account-page`, US-36)
+
+- **One page for both roles.** "Mi cuenta" lives in the IAM context and is
+  mounted at `/passenger/account` and `/driver/account`, as the last entry
+  of both menus. It has three cards: personal data, password and delete.
+- **Contract.** `PATCH /users/me`, `PUT /users/me/password` and
+  `POST /users/me/deletion` follow the account plan (sections 1.1 to 1.3).
+  They are not deployed yet, so a 404 or 405 is shown as "Esta opción
+  todavía no está disponible" instead of the generic snackbar
+  (`// TODO(backend)` in `UsersApiService`).
+- **Only changed fields.** The profile form sends the fields that differ
+  from `/users/me`, so the PATCH always has at least one. The email is
+  shown read only.
+- **Shared profile.** A new `CurrentProfile` store keeps the `/users/me`
+  response. The shell reads it for the name in the sidebar, so an edited
+  name shows there right away. The shell clears it when it starts, so a
+  new session never shows the previous user.
+- **Wrong password keeps the session.** The backend answers 422 with
+  `INVALID_CURRENT_PASSWORD` or `PASSWORD_UNCHANGED`; the interceptor only
+  logs out on 401, and a 401 with `INVALID_CURRENT_PASSWORD` (sent by
+  mistake) does not log out either. The page shows both codes on their
+  field, through `HANDLED_ERROR_CODES`, instead of the snackbar.
+- **Delete dialog.** A Material dialog asks for the password and calls the
+  API itself, so a wrong password or `ADMIN_ACCOUNT` is shown inside the
+  dialog, which stays open (and cannot be dismissed while deleting). On
+  success the session is closed and the user lands on `/` with "Tu cuenta
+  fue eliminada.".
+- **Bundle budget.** The initial bundle grows to 507.11 kB (warning at
+  500 kB) because the shell now uses the profile store; it stays a warning.

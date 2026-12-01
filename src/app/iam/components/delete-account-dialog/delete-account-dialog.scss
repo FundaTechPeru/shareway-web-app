@@ -1,0 +1,33 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+.progress {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 24px 24px 0;
+
+  [mat-dialog-title] {
+    padding: 0 0 0 12px;
+  }
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--sw-color-ink-2);
+}
+
+mat-dialog-actions {
+  padding: 8px 24px 24px;
+}
