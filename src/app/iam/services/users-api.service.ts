@@ -12,10 +12,11 @@ import {
 } from '../model/auth.model';
 
 /**
- * Statuses the account page shows itself: 404 and 405 mean the backend
- * does not have the account endpoints yet.
+ * Statuses the account page shows itself. The endpoints are deployed; a 404
+ * is kept only as a fallback (for example a gateway or service rollback),
+ * shown as "option not available" instead of the generic snackbar.
  */
-export const ACCOUNT_UNAVAILABLE_STATUSES: readonly number[] = [404, 405];
+export const ACCOUNT_UNAVAILABLE_STATUSES: readonly number[] = [404];
 
 /** Current-user endpoints (`/users/me`). */
 @Injectable({providedIn: 'root'})
@@ -26,10 +27,6 @@ export class UsersApiService {
   getMe(): Observable<UserResponse> {
     return this.http.get<UserResponse>(`${this.baseUrl}/me`);
   }
-
-  // TODO(backend): PATCH /users/me, PUT /users/me/password and
-  // POST /users/me/deletion are planned in Driver Management (US-36) and not
-  // deployed yet; until then the account page reports them as unavailable.
 
   /** Changes the name and/or the phone; answers with the updated user. */
   updateMe(request: UpdateProfileRequest): Observable<UserResponse> {

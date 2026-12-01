@@ -334,9 +334,10 @@ Only the look changed: logic, services and routes stay the same.
   of both menus. It has three cards: personal data, password and delete.
 - **Contract.** `PATCH /users/me`, `PUT /users/me/password` and
   `POST /users/me/deletion` follow the account plan (sections 1.1 to 1.3).
-  They are not deployed yet, so a 404 or 405 is shown as "Esta opción
-  todavía no está disponible" instead of the generic snackbar
-  (`// TODO(backend)` in `UsersApiService`).
+  They are deployed in Driver Management (`main`). A 404 is still shown
+  as "Esta opción todavía no está disponible" instead of the generic
+  snackbar, only as a fallback if a route goes missing (for example after
+  a rollback).
 - **Only changed fields.** The profile form sends the fields that differ
   from `/users/me`, so the PATCH always has at least one. The email is
   shown read only.

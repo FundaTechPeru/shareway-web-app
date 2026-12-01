@@ -38,7 +38,7 @@ describe('UsersApiService', () => {
     const req = http.expectOne(url);
     expect(req.request.method).toBe('PATCH');
     expect(req.request.body).toEqual({fullName: 'Ana P.', phone: '+51987654321'});
-    expect(req.request.context.get(SILENT_STATUSES)).toEqual([404, 405]);
+    expect(req.request.context.get(SILENT_STATUSES)).toEqual([404]);
     req.flush({...user, fullName: 'Ana P.'});
     expect(result!.fullName).toBe('Ana P.');
   });
